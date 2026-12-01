@@ -88,7 +88,7 @@ jobs:
           path: ui/build
       - name: Display and session bus (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y xvfb dbus-x11 xauth
+        run: sudo apt-get update && sudo apt-get install -y xvfb dbus-x11 xauth libxkbcommon-x11-0
       - name: Build
         run: cargo build -p bonfire-desk --examples --bins
       - name: Demo install

@@ -632,7 +632,7 @@ Some Alias:
         let e = m.by_steam_id(374320).unwrap();
         let found = e.resolve(&Ctx { store: Some("steam".into()), prefix: Some(prefix), ..Ctx::default() });
         assert_eq!(found.len(), 1);
-        assert_eq!(found[0].path, save);
+        assert!(crate::util::same_path(&found[0].path, &save), "{:?} is not {save:?}", found[0].path);
     }
 
     #[test]

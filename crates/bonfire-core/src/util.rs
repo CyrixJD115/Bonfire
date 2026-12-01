@@ -120,6 +120,17 @@ pub fn dir_stats(path: &Path) -> DirStats {
 /// A cheap change fingerprint: relative path, size and mtime (ns) of every file, hashed.
 /// [`fingerprint`] over only the files a backup with these include/exclude globs would hold
 /// (per-title emulator saves share one folder). Without globs it is `fingerprint` itself.
+/// Tests: do two paths name the same existing file or folder? Temp folders differ in
+/// spelling across systems (`/var` is `/private/var` on macOS) and macOS and Windows file
+/// systems ignore case, so the text of a found path need not match the one created.
+#[cfg(test)]
+pub fn same_path(a: &Path, b: &Path) -> bool {
+    match (a.canonicalize(), b.canonicalize()) {
+        (Ok(x), Ok(y)) => x == y || x.to_string_lossy().to_lowercase() == y.to_string_lossy().to_lowercase(),
+        _ => false,
+    }
+}
+
 pub fn fingerprint_filtered(roots: &[PathBuf], include: &[String], exclude: &[String]) -> String {
     if include.is_empty() && exclude.is_empty() {
         return fingerprint(roots);

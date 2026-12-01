@@ -452,7 +452,7 @@ mod tests {
         let info = json!({"ufs": {"savefiles": {"0": {"root": "WinAppDataRoaming", "path": "EldenRing/{64BitSteamID}", "pattern": "ER0000.sl2", "platforms": {"1": "Windows"}}}}});
         let c = autocloud_candidates(&info, None, Some(&prefix));
         assert_eq!(c.len(), 1);
-        assert_eq!(c[0].path, save);
+        assert!(crate::util::same_path(&c[0].path, &save), "{:?} is not {save:?}", c[0].path);
     }
 
     #[test]

@@ -435,7 +435,8 @@ mod tests {
         k.set_value("Slot", &7u32).unwrap();
         k.set_value("Name", &"Ashen One").unwrap();
         let (sub, _) = k.create_subkey("Deep").unwrap();
-        sub.set_value("Bytes", &vec![1u8, 2, 3].iter().map(|b| *b as u32).sum::<u32>()).unwrap();
+        let raw = winreg::RegValue { bytes: vec![1u8, 2, 3].into(), vtype: winreg::enums::RegType::REG_BINARY };
+        sub.set_raw_value("Bytes", &raw).unwrap();
         let keys = vec![format!("HKEY_CURRENT_USER/{}", path.replace('\\', "/"))];
         let export = native::export(&keys).unwrap().expect("the key exists");
         // The game changes its keys; restoring puts the exported values back.
@@ -444,12 +445,14 @@ mod tests {
         assert_eq!(native::import(&export).unwrap(), 2);
         assert_eq!(k.get_value::<u32, _>("Slot").unwrap(), 7);
         assert_eq!(k.get_value::<String, _>("Name").unwrap(), "Ashen One");
-        assert_eq!(hkcu.open_subkey(format!("{path}\\Deep")).unwrap().get_value::<u32, _>("Bytes").unwrap(), 6);
+        sub.delete_value("Bytes").unwrap();
+        native::import(&export).unwrap();
+        let back = hkcu.open_subkey(format!("{path}\\Deep")).unwrap().get_raw_value("Bytes").unwrap();
+        assert_eq!((back.bytes.to_vec(), back.vtype), (vec![1u8, 2, 3], winreg::enums::RegType::REG_BINARY));
         // Same keys, same export (no spurious backups).
         assert_eq!(native::export(&keys).unwrap().unwrap(), export);
         // Wine exports are refused here with a clear message.
         assert!(native::import("; Bonfire registry export (Wine)\n@hive HKCU\n").is_err());
         hkcu.delete_subkey_all(&path).unwrap();
     }
-
 }
