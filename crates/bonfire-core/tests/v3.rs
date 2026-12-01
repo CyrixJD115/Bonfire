@@ -65,10 +65,12 @@ fn upload_from_deck(
     at: &str,
     parent: &str,
 ) -> (i64, String) {
-    let src = dir.join(format!("deck-{at}"));
+    // File names cannot hold `:` on Windows.
+    let name = format!("deck-{}", at.replace(':', "-"));
+    let src = dir.join(&name);
     std::fs::create_dir_all(&src).unwrap();
     std::fs::write(src.join("slot1.sav"), content).unwrap();
-    let out = dir.join(format!("deck-{at}.bfr"));
+    let out = dir.join(format!("{name}.bfr"));
     bonfire_core::archive::build(bonfire_core::archive::BuildSpec {
         roots: std::slice::from_ref(&src),
         output: &out,
