@@ -1,0 +1,9 @@
+target
+**/target
+ui/node_modules
+ui/.svelte-kit
+ui/build
+reference/.venv
+reference/rust/*/target
+reference/rust/*/fixtures/tree
+app

@@ -1,0 +1,293 @@
+{"fn": "title_score", "args": ["hello world", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["key_name-1", "ΣΊΣΥΦΟΣ"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a..b", "  padded  "], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a😀b😀c", "😀"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a", "ns:key.path"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["abc", "a..bsrc/a/b.ts"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ab", "B"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["helloline1\nline2", "  padded  "], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a..b", "a"], "ok": 0.5, "post": true}
+{"fn": "title_score", "args": ["line1\nline2", "\nLINE"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["line1\nline2", "﻿bom"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ΣΊΣΥΦΟΣ", "Hello Worlda:b:c"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ΣΊΣΥΦΟΣ", "ab"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["straße", ":"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a..b", ".leading"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["straße", "{name} has {count} itemsa"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello", "é"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": [".leadingİstanbul", "a:b:c"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["emoji 👍🏽 mix", "trailing."], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a..b", "a😀b😀cİstanbul"], "ok": 0.6666666666666666, "post": true}
+{"fn": "title_score", "args": ["a:b:c", "aΣΊΣΥΦΟΣ"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ünïcödé", ""], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["é", "́"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["trailing.hello", "a😀b😀c"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": [":", "a..b"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["abc", "a.b.c"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["HELLO", "abc"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["日本語のテキスト", "ab"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["d", "Hello World"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["﻿bom", "a😀b😀c"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["HELLO", "HE"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a.b.ca😀b😀c", "abc"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a😀b😀ca.b.c", "  padded  "], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Hello World", "a.b.c"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["HELLO", "src/a/b.ts"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["{name} has {count} items", "nam"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["  padded  ", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["abc", "hello"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["日本語のテキスト", "ns:key.path"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["emoji 👍🏽 mix", "😀"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": [" WORLD", "Hello World"], "ok": 0.5, "post": true}
+{"fn": "title_score", "args": ["trailing.HELLO", "😀"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["key_name-1", "key"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a😀b😀ckey_name-1", ""], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["straße", "a😀b😀c"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["é", "a:b:c"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ΣΊΣΥΦΟΣ", "ünïcödé"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["trailing.", "ab"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["😀", "HELLO"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["  padded  ", "ünïcödé"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hellons:key.path", "HELLO"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": [".leading", "abcé"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["😀", "hello"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["src/a/b.ts", "{name} has {count} items"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["line1\nline2", "😀"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["trailing.", "trailing."], "ok": {"$float": "1.0"}, "post": true}
+{"fn": "title_score", "args": ["e", "é"], "ok": 0.95, "post": true}
+{"fn": "title_score", "args": [":", ":"], "ok": {"$float": "1.0"}, "post": true}
+{"fn": "title_score", "args": ["﻿bom", "./x/**/*.json"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["", "İstanbul"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["", "hello"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a", "trailing."], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["é", "tab\tseparated"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a:b:chello world", "B:CHELL"], "ok": 0.2, "post": true}
+{"fn": "title_score", "args": ["a.b.c", "c"], "ok": 0.3333333333333333, "post": true}
+{"fn": "title_score", "args": ["ünïcödé", ":"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["abHello World", "  padded  "], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["line1\nline2", "a..b"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["straßea..b", "tab\tseparated"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["straße", "{name} has {count} items"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["HELLO", "  padded  İstanbul"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["İstanbul", "abHELLO"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["tab\tseparatedsrc/a/b.ts", "﻿bom"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["src/a/b.ts", "ns:key.path"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "lo wo"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["﻿bom", "bom"], "ok": 0.95, "post": true}
+{"fn": "title_score", "args": ["日本語のテキスト", "😀"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["é", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["straße", "emoji 👍🏽 mix"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a", "a.b.c"], "ok": 0.3333333333333333, "post": true}
+{"fn": "title_score", "args": ["hello", "ünïcödé{name} has {count} items"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["﻿bom", "M"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["emoji 👍🏽 mix", "a:b:c"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ΣΊΣΥΦΟΣ", "日本語のテキスト"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": [".leading", "İstanbulabc"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["éHELLO", "line1\nline2"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a.b.c", "Hello World"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["😀﻿bom", "Hello World"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["İstanbul", "a.b.c"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["İstanbul", "src/a/b.ts"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["abc", "a😀b😀c"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["é", "HELLO"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["{name} has {count} items", "日本語のテキスト"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Hello World", "a..b"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["e", "line1\nline2"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": [":", "  padded  İstanbul"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a", "HELLO"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["tab\tseparated", "eparated"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a..b", "a..b"], "ok": {"$float": "1.0"}, "post": true}
+{"fn": "title_score", "args": ["a..b", "a:b:cab"], "ok": 0.6666666666666666, "post": true}
+{"fn": "title_score", "args": ["src/a/b.ts", "hello world"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a😀b😀c", "tab\tseparatedtrailing."], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["BC", "abc"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["./x/**/*.json", "ΣΊΣΥΦΟΣtrailing."], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["emoji 👍🏽 mix", "trailing.ünïcödé"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["́", "é"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["straße", "a😀b😀cline1\nline2"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ünïcödé", "ö"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ns:key.path", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a", ""], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a..b", "abc"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["src/a/b.ts", "HELLO"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ünïcödé😀", "a:b:c"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a.b.cabc", "C"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello worldab", "😀"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["{name} has {count} items😀", "hello world"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ns:key.path", "HELLO"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["b😀", "a😀b😀c"], "ok": 0.3333333333333333, "post": true}
+{"fn": "title_score", "args": ["a..b", "Hello World"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["", ""], "ok": {"$float": "1.0"}, "post": true}
+{"fn": "title_score", "args": ["😀", "a.b.c"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["key_name-1", "abc"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["  padded  ", "hello"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["  padded  ", " padded"], "ok": {"$float": "1.0"}, "post": true}
+{"fn": "title_score", "args": ["abkey_name-1", "ünïcödé"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["😀", "abca😀b😀c"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["/*.J", "./x/**/*.json"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["emoji 👍🏽 mix", "abc"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["  padded  ", "tab\tseparated"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["straße", "ΣΊΣΥΦΟΣ"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a:b:chello", "src/a/b.ts"], "ok": 0.4, "post": true}
+{"fn": "title_score", "args": ["ab", "src/a/b.ts"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": [".b.c", "emoji 👍🏽 mixa.b.c"], "ok": 0.5, "post": true}
+{"fn": "title_score", "args": ["ello Wo", "Hello World"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "abc😀"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["é", "日本語のテキストkey_name-1"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["{name} has {count} items", "ns:key.path{name} has {count} items"], "ok": 0.5714285714285714, "post": true}
+{"fn": "title_score", "args": ["emoji 👍🏽 mix", "MOJI 👍🏽"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a😀b😀c", "ΣΊΣΥΦΟΣab"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["İstanbul", "STANBU"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["./x/**/*.json", "Hello World"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["line1\nline2", "İstanbul"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a", "hello world"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["line1\nline2", "a.b.c"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["İstanbul", "a..b"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["m", "﻿bom"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ns:key.path", ":KEY.PATH"], "ok": 0.6666666666666666, "post": true}
+{"fn": "title_score", "args": ["A😀B", "ΣΊΣΥΦΟΣa😀b😀c"], "ok": 0.25, "post": true}
+{"fn": "title_score", "args": ["  padded  ", "dded"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a:b:c", "a.b.c"], "ok": 0.95, "post": true}
+{"fn": "title_score", "args": ["{name} has {count} itemsHello World", "key_name-1"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ΣΊΣΥΦΟΣ.leading", "key_name-1"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a..babc", "straße"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["HELLO", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["y_", "key_name-1"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["{name} has {count} itemssrc/a/b.ts", "{name} has {count} items"], "ok": 0.375, "post": true}
+{"fn": "title_score", "args": [":", "HELLOHELLO"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["src/a/b.ts", "é"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["emoji 👍🏽 mix", "i 👍🏽 "], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ünïcödé", "src/a/b.ts"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["key_name-1", "NAME-"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ünïcödé", "ns:key.path"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["straße", "日本語のテキスト"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ΣΊΣΥΦΟΣ", "﻿boma:b:c"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["HELLOabc", "hello worldkey_name-1"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello worl", "hello world"], "ok": 0.3333333333333333, "post": true}
+{"fn": "title_score", "args": ["{name} has {count} items", "ns:key.path"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ΣΊΣΥΦΟΣ", "hello world"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ΣΊΣΥΦΟΣ", "abc"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["😀", "abc"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["emoji 👍🏽 mix", "é"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["src/a/b.ts", "S"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["😀", "a..b"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["emoji 👍🏽 mixa:b:c", "  padded  "], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["日本語のテキスト", "HELLO"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["emoji 👍🏽 mix", "./x/**/*.json"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "tab\tseparated"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ΣΊΣΥΦΟΣ", "😀"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["abc", "😀"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["line1\nline2", "straße"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": [".leadingé", "lead"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["trailing.", "ünïcödé"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["line1\nline2", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ns:key.path", "ab"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello", "e"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["emoji 👍🏽 mix", "ünïcödéa"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": [":a", "src/a/b.ts"], "ok": 0.25, "post": true}
+{"fn": "title_score", "args": ["", "./x/**/*.json"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello", "key_name-1tab\tseparated"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["trailing.a", "Hello World"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Hello World", "Hello World"], "ok": {"$float": "1.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "hello world"], "ok": {"$float": "1.0"}, "post": true}
+{"fn": "title_score", "args": ["a..b", "a😀b😀c"], "ok": 0.6666666666666666, "post": true}
+{"fn": "title_score", "args": ["key_name-1", "E"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["日本語のテキスト", "hello"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["HELLO", "😀"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["😀", "a😀b😀c"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": [":", "{name} has {count} items"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a:b:chello world", "ünïcödé"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello", "ll"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["héllo wörld", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["👍🏽 thumbs", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["日本語", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["İstanbul", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["straße", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ılık ırmak", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["👨‍👩‍👧 family", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a b", "a"], "ok": 0.5, "post": true}
+{"fn": "title_score", "args": ["ΣΊΣΥΦΟΣ", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a😀b", "a"], "ok": 0.5, "post": true}
+{"fn": "title_score", "args": ["﻿bom", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a²b x½ y①", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["aⅠb Ⅻ", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a𐐀b 𝐀bc", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["कि ٣٤", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Iı İi", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["K K k", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ſ s S", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["x‍y 👨‍👩‍👧", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["a b c　d", "a"], "ok": 0.25, "post": true}
+{"fn": "title_score", "args": ["١٢٣ ٤٥", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["𝟘𝟙 ²³", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["snake_case foo-bar o'neil", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ǅungla Ǆ", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["one\r\ntwo threefour", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["café café", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["ΣΑΣ σας ς", "a"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "héllo wörld"], "ok": 0.95, "post": true}
+{"fn": "title_score", "args": ["hello world", "👍🏽 thumbs"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "日本語"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", ""], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "é"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "İstanbul"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "straße"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "ılık ırmak"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "👨‍👩‍👧 family"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "a b"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "ΣΊΣΥΦΟΣ"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "a😀b"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "﻿bom"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "a²b x½ y①"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "aⅠb Ⅻ"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "a𐐀b 𝐀bc"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "कि ٣٤"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "Iı İi"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "K K k"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "ſ s S"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "x‍y 👨‍👩‍👧"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "a b c　d"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "١٢٣ ٤٥"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "𝟘𝟙 ²³"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "snake_case foo-bar o'neil"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "ǅungla Ǆ"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "one\r\ntwo threefour"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "café café"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["hello world", "ΣΑΣ σας ς"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["DARK SOULS™ III", "DARK SOULS™ III"], "ok": {"$float": "1.0"}, "post": true}
+{"fn": "title_score", "args": ["DARK SOULS™ III", "Elden Ring: Shadow of the Erdtree"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["DARK SOULS™ III", "Pokémon Legends: Arceus"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["DARK SOULS™ III", "The Witcher 3: Wild Hunt - Game of the Year Edition"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["DARK SOULS™ III", "Skyrim Special Edition"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["DARK SOULS™ III", "Baldur's Gate 3"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Elden Ring: Shadow of the Erdtree", "DARK SOULS™ III"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Elden Ring: Shadow of the Erdtree", "Elden Ring: Shadow of the Erdtree"], "ok": {"$float": "1.0"}, "post": true}
+{"fn": "title_score", "args": ["Elden Ring: Shadow of the Erdtree", "Pokémon Legends: Arceus"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Elden Ring: Shadow of the Erdtree", "The Witcher 3: Wild Hunt - Game of the Year Edition"], "ok": 0.15384615384615385, "post": true}
+{"fn": "title_score", "args": ["Elden Ring: Shadow of the Erdtree", "Skyrim Special Edition"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Elden Ring: Shadow of the Erdtree", "Baldur's Gate 3"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Pokémon Legends: Arceus", "DARK SOULS™ III"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Pokémon Legends: Arceus", "Elden Ring: Shadow of the Erdtree"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Pokémon Legends: Arceus", "Pokémon Legends: Arceus"], "ok": {"$float": "1.0"}, "post": true}
+{"fn": "title_score", "args": ["Pokémon Legends: Arceus", "The Witcher 3: Wild Hunt - Game of the Year Edition"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Pokémon Legends: Arceus", "Skyrim Special Edition"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Pokémon Legends: Arceus", "Baldur's Gate 3"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition", "DARK SOULS™ III"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition", "Elden Ring: Shadow of the Erdtree"], "ok": 0.15384615384615385, "post": true}
+{"fn": "title_score", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition", "Pokémon Legends: Arceus"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition", "The Witcher 3: Wild Hunt - Game of the Year Edition"], "ok": {"$float": "1.0"}, "post": true}
+{"fn": "title_score", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition", "Skyrim Special Edition"], "ok": 0.09090909090909091, "post": true}
+{"fn": "title_score", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition", "Baldur's Gate 3"], "ok": 0.125, "post": true}
+{"fn": "title_score", "args": ["Skyrim Special Edition", "DARK SOULS™ III"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Skyrim Special Edition", "Elden Ring: Shadow of the Erdtree"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Skyrim Special Edition", "Pokémon Legends: Arceus"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Skyrim Special Edition", "The Witcher 3: Wild Hunt - Game of the Year Edition"], "ok": 0.09090909090909091, "post": true}
+{"fn": "title_score", "args": ["Skyrim Special Edition", "Skyrim Special Edition"], "ok": {"$float": "1.0"}, "post": true}
+{"fn": "title_score", "args": ["Skyrim Special Edition", "Baldur's Gate 3"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Baldur's Gate 3", "DARK SOULS™ III"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Baldur's Gate 3", "Elden Ring: Shadow of the Erdtree"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Baldur's Gate 3", "Pokémon Legends: Arceus"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Baldur's Gate 3", "The Witcher 3: Wild Hunt - Game of the Year Edition"], "ok": 0.125, "post": true}
+{"fn": "title_score", "args": ["Baldur's Gate 3", "Skyrim Special Edition"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "title_score", "args": ["Baldur's Gate 3", "Baldur's Gate 3"], "ok": {"$float": "1.0"}, "post": true}

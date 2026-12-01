@@ -1,0 +1,28 @@
+{"fn": "get_library_folders", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/steam_new"}]}
+{"fn": "get_installed_games", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/steam_new"}]}
+{"fn": "get_library_folders", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/steam_old"}]}
+{"fn": "get_installed_games", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/steam_old"}]}
+{"fn": "get_library_folders", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/steam_win"}]}
+{"fn": "get_installed_games", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/steam_win"}]}
+{"fn": "get_library_folders", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/steam_none"}]}
+{"fn": "get_installed_games", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/steam_none"}]}
+{"fn": "get_library_folders", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/steam_empty"}]}
+{"fn": "get_installed_games", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/steam_empty"}]}
+{"fn": "get_library_folders", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/steam_garbage"}]}
+{"fn": "get_installed_games", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/steam_garbage"}]}
+{"fn": "get_library_folders", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/steam_novdf"}]}
+{"fn": "get_installed_games", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/steam_novdf"}]}
+{"fn": "get_library_folders", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/lib2"}]}
+{"fn": "get_installed_games", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/lib2"}]}
+{"fn": "get_library_folders", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/lib with spaces ünï"}]}
+{"fn": "get_installed_games", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/lib with spaces ünï"}]}
+{"fn": "get_library_folders", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/dirmanifest"}]}
+{"fn": "get_installed_games", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/dirmanifest"}]}
+{"fn": "get_library_folders", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/missing"}]}
+{"fn": "get_installed_games", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/missing"}]}
+{"fn": "get_library_folders", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/steam_new/"}]}
+{"fn": "get_installed_games", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/steam_new/"}]}
+{"fn": "get_library_folders", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree//steam_new"}]}
+{"fn": "get_installed_games", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree//steam_new"}]}
+{"fn": "get_library_folders", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/lib2/../lib2"}]}
+{"fn": "get_installed_games", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/steam/fixtures/tree/lib2/../lib2"}]}

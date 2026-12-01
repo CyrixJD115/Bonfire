@@ -1,0 +1,14 @@
+{
+  "unit": "bonfire_ref/sgdb_match/",
+  "files": 3,
+  "fingerprint": "f19ce5f010222d7f",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false
+  },
+  "cases": 1665,
+  "cases_hash": "29e6e913f1fd2ffe",
+  "generated": 1665,
+  "dropped": 0,
+  "inapplicable": 0
+}

@@ -1,0 +1,16 @@
+[package]
+name = "bonfire-sgdb-match"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Gated Rust port of an old_py module (source of truth: reference/rust/sgdb-match/src/port.rs)"
+
+[lib]
+name = "sgdb_match"
+path = "src/lib.rs"
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+caseless = "0.2"
+unicode-normalization = "0.1"
+unicode-general-category = "1.1"

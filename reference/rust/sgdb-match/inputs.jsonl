@@ -1,0 +1,501 @@
+{"fn": "normalize_title", "args": ["DARK SOULS™ III"]}
+{"fn": "fallback_search_term", "args": ["DARK SOULS™ III"]}
+{"fn": "strip_edition_suffix", "args": ["dark souls™ iii"]}
+{"fn": "normalize_title", "args": ["Dark Souls III"]}
+{"fn": "fallback_search_term", "args": ["Dark Souls III"]}
+{"fn": "strip_edition_suffix", "args": ["dark souls iii"]}
+{"fn": "normalize_title", "args": ["Dark Souls 3"]}
+{"fn": "fallback_search_term", "args": ["Dark Souls 3"]}
+{"fn": "strip_edition_suffix", "args": ["dark souls 3"]}
+{"fn": "normalize_title", "args": ["ELDEN RING"]}
+{"fn": "fallback_search_term", "args": ["ELDEN RING"]}
+{"fn": "strip_edition_suffix", "args": ["elden ring"]}
+{"fn": "normalize_title", "args": ["Elden Ring: Shadow of the Erdtree"]}
+{"fn": "fallback_search_term", "args": ["Elden Ring: Shadow of the Erdtree"]}
+{"fn": "strip_edition_suffix", "args": ["elden ring: shadow of the erdtree"]}
+{"fn": "normalize_title", "args": ["Pokémon Legends: Arceus"]}
+{"fn": "fallback_search_term", "args": ["Pokémon Legends: Arceus"]}
+{"fn": "strip_edition_suffix", "args": ["pokémon legends: arceus"]}
+{"fn": "normalize_title", "args": ["Pokemon Legends Arceus"]}
+{"fn": "fallback_search_term", "args": ["Pokemon Legends Arceus"]}
+{"fn": "strip_edition_suffix", "args": ["pokemon legends arceus"]}
+{"fn": "normalize_title", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition"]}
+{"fn": "fallback_search_term", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition"]}
+{"fn": "strip_edition_suffix", "args": ["the witcher 3: wild hunt - game of the year edition"]}
+{"fn": "normalize_title", "args": ["The Witcher 3 Wild Hunt"]}
+{"fn": "fallback_search_term", "args": ["The Witcher 3 Wild Hunt"]}
+{"fn": "strip_edition_suffix", "args": ["the witcher 3 wild hunt"]}
+{"fn": "normalize_title", "args": ["Skyrim Special Edition"]}
+{"fn": "fallback_search_term", "args": ["Skyrim Special Edition"]}
+{"fn": "strip_edition_suffix", "args": ["skyrim special edition"]}
+{"fn": "normalize_title", "args": ["The Elder Scrolls V: Skyrim Special Edition"]}
+{"fn": "fallback_search_term", "args": ["The Elder Scrolls V: Skyrim Special Edition"]}
+{"fn": "strip_edition_suffix", "args": ["the elder scrolls v: skyrim special edition"]}
+{"fn": "normalize_title", "args": ["Baldur's Gate 3"]}
+{"fn": "fallback_search_term", "args": ["Baldur's Gate 3"]}
+{"fn": "strip_edition_suffix", "args": ["baldur's gate 3"]}
+{"fn": "normalize_title", "args": ["Baldur’s Gate III"]}
+{"fn": "fallback_search_term", "args": ["Baldur’s Gate III"]}
+{"fn": "strip_edition_suffix", "args": ["baldur’s gate iii"]}
+{"fn": "normalize_title", "args": ["Final Fantasy VII Remake"]}
+{"fn": "fallback_search_term", "args": ["Final Fantasy VII Remake"]}
+{"fn": "strip_edition_suffix", "args": ["final fantasy vii remake"]}
+{"fn": "normalize_title", "args": ["FINAL FANTASY VII REMAKE INTERGRADE"]}
+{"fn": "fallback_search_term", "args": ["FINAL FANTASY VII REMAKE INTERGRADE"]}
+{"fn": "strip_edition_suffix", "args": ["final fantasy vii remake intergrade"]}
+{"fn": "normalize_title", "args": ["Disco Elysium - The Final Cut"]}
+{"fn": "fallback_search_term", "args": ["Disco Elysium - The Final Cut"]}
+{"fn": "strip_edition_suffix", "args": ["disco elysium - the final cut"]}
+{"fn": "normalize_title", "args": ["Death Stranding Director's Cut"]}
+{"fn": "fallback_search_term", "args": ["Death Stranding Director's Cut"]}
+{"fn": "strip_edition_suffix", "args": ["death stranding director's cut"]}
+{"fn": "normalize_title", "args": ["DEATH STRANDING DIRECTOR’S CUT"]}
+{"fn": "fallback_search_term", "args": ["DEATH STRANDING DIRECTOR’S CUT"]}
+{"fn": "strip_edition_suffix", "args": ["death stranding director’s cut"]}
+{"fn": "normalize_title", "args": ["Mass Effect™ Legendary Edition"]}
+{"fn": "fallback_search_term", "args": ["Mass Effect™ Legendary Edition"]}
+{"fn": "strip_edition_suffix", "args": ["mass effect™ legendary edition"]}
+{"fn": "normalize_title", "args": ["Tomb Raider: Definitive Edition"]}
+{"fn": "fallback_search_term", "args": ["Tomb Raider: Definitive Edition"]}
+{"fn": "strip_edition_suffix", "args": ["tomb raider: definitive edition"]}
+{"fn": "normalize_title", "args": ["Definitive Edition"]}
+{"fn": "fallback_search_term", "args": ["Definitive Edition"]}
+{"fn": "strip_edition_suffix", "args": ["definitive edition"]}
+{"fn": "normalize_title", "args": ["GOTY"]}
+{"fn": "fallback_search_term", "args": ["GOTY"]}
+{"fn": "strip_edition_suffix", "args": ["goty"]}
+{"fn": "normalize_title", "args": ["Sid Meier's Civilization® VI"]}
+{"fn": "fallback_search_term", "args": ["Sid Meier's Civilization® VI"]}
+{"fn": "strip_edition_suffix", "args": ["sid meier's civilization® vi"]}
+{"fn": "normalize_title", "args": ["NieR:Automata™"]}
+{"fn": "fallback_search_term", "args": ["NieR:Automata™"]}
+{"fn": "strip_edition_suffix", "args": ["nier:automata™"]}
+{"fn": "normalize_title", "args": ["Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "fallback_search_term", "args": ["Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "strip_edition_suffix", "args": ["café ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "normalize_title", "args": ["İstanbul ıı"]}
+{"fn": "fallback_search_term", "args": ["İstanbul ıı"]}
+{"fn": "strip_edition_suffix", "args": ["i̇stanbul ıı"]}
+{"fn": "normalize_title", "args": ["Kelvin K test"]}
+{"fn": "fallback_search_term", "args": ["Kelvin K test"]}
+{"fn": "strip_edition_suffix", "args": ["kelvin k test"]}
+{"fn": "normalize_title", "args": ["straße STRASSE"]}
+{"fn": "fallback_search_term", "args": ["straße STRASSE"]}
+{"fn": "strip_edition_suffix", "args": ["straße strasse"]}
+{"fn": "normalize_title", "args": ["  spaced   out  "]}
+{"fn": "fallback_search_term", "args": ["  spaced   out  "]}
+{"fn": "strip_edition_suffix", "args": ["  spaced   out  "]}
+{"fn": "normalize_title", "args": [""]}
+{"fn": "fallback_search_term", "args": [""]}
+{"fn": "strip_edition_suffix", "args": [""]}
+{"fn": "normalize_title", "args": ["™©®"]}
+{"fn": "fallback_search_term", "args": ["™©®"]}
+{"fn": "strip_edition_suffix", "args": ["™©®"]}
+{"fn": "normalize_title", "args": ["Hollow Knight"]}
+{"fn": "fallback_search_term", "args": ["Hollow Knight"]}
+{"fn": "strip_edition_suffix", "args": ["hollow knight"]}
+{"fn": "normalize_title", "args": ["Celeste"]}
+{"fn": "fallback_search_term", "args": ["Celeste"]}
+{"fn": "strip_edition_suffix", "args": ["celeste"]}
+{"fn": "normalize_title", "args": ["Hades II"]}
+{"fn": "fallback_search_term", "args": ["Hades II"]}
+{"fn": "strip_edition_suffix", "args": ["hades ii"]}
+{"fn": "normalize_title", "args": ["Zelda64Recomp"]}
+{"fn": "fallback_search_term", "args": ["Zelda64Recomp"]}
+{"fn": "strip_edition_suffix", "args": ["zelda64recomp"]}
+{"fn": "normalize_title", "args": ["The Legend of Zelda: Majora's Mask"]}
+{"fn": "fallback_search_term", "args": ["The Legend of Zelda: Majora's Mask"]}
+{"fn": "strip_edition_suffix", "args": ["the legend of zelda: majora's mask"]}
+{"fn": "normalize_title", "args": ["Halo: The Master Chief Collection"]}
+{"fn": "fallback_search_term", "args": ["Halo: The Master Chief Collection"]}
+{"fn": "strip_edition_suffix", "args": ["halo: the master chief collection"]}
+{"fn": "normalize_title", "args": ["Grand Theft Auto V Enhanced"]}
+{"fn": "fallback_search_term", "args": ["Grand Theft Auto V Enhanced"]}
+{"fn": "strip_edition_suffix", "args": ["grand theft auto v enhanced"]}
+{"fn": "normalize_title", "args": ["Resident Evil 4 Remake"]}
+{"fn": "fallback_search_term", "args": ["Resident Evil 4 Remake"]}
+{"fn": "strip_edition_suffix", "args": ["resident evil 4 remake"]}
+{"fn": "normalize_title", "args": ["Resident Evil 4 (2005)"]}
+{"fn": "fallback_search_term", "args": ["Resident Evil 4 (2005)"]}
+{"fn": "strip_edition_suffix", "args": ["resident evil 4 (2005)"]}
+{"fn": "normalize_title", "args": ["DOOM Eternal"]}
+{"fn": "fallback_search_term", "args": ["DOOM Eternal"]}
+{"fn": "strip_edition_suffix", "args": ["doom eternal"]}
+{"fn": "normalize_title", "args": ["Doom"]}
+{"fn": "fallback_search_term", "args": ["Doom"]}
+{"fn": "strip_edition_suffix", "args": ["doom"]}
+{"fn": "normalize_title", "args": ["Half-Life 2: Episode One"]}
+{"fn": "fallback_search_term", "args": ["Half-Life 2: Episode One"]}
+{"fn": "strip_edition_suffix", "args": ["half-life 2: episode one"]}
+{"fn": "normalize_title", "args": ["Portal 2"]}
+{"fn": "fallback_search_term", "args": ["Portal 2"]}
+{"fn": "strip_edition_suffix", "args": ["portal 2"]}
+{"fn": "normalize_title", "args": ["Ori and the Will of the Wisps"]}
+{"fn": "fallback_search_term", "args": ["Ori and the Will of the Wisps"]}
+{"fn": "strip_edition_suffix", "args": ["ori and the will of the wisps"]}
+{"fn": "normalize_title", "args": ["Cyberpunk 2077: Ultimate Edition"]}
+{"fn": "fallback_search_term", "args": ["Cyberpunk 2077: Ultimate Edition"]}
+{"fn": "strip_edition_suffix", "args": ["cyberpunk 2077: ultimate edition"]}
+{"fn": "normalize_title", "args": ["Batman™: Arkham Knight"]}
+{"fn": "fallback_search_term", "args": ["Batman™: Arkham Knight"]}
+{"fn": "strip_edition_suffix", "args": ["batman™: arkham knight"]}
+{"fn": "normalize_title", "args": ["STAR WARS™ Jedi: Survivor™"]}
+{"fn": "fallback_search_term", "args": ["STAR WARS™ Jedi: Survivor™"]}
+{"fn": "strip_edition_suffix", "args": ["star wars™ jedi: survivor™"]}
+{"fn": "normalize_title", "args": ["日本語のゲーム"]}
+{"fn": "fallback_search_term", "args": ["日本語のゲーム"]}
+{"fn": "strip_edition_suffix", "args": ["日本語のゲーム"]}
+{"fn": "normalize_title", "args": ["Ｆｉｎａｌ Ｆａｎｔａｓｙ"]}
+{"fn": "fallback_search_term", "args": ["Ｆｉｎａｌ Ｆａｎｔａｓｙ"]}
+{"fn": "strip_edition_suffix", "args": ["ｆｉｎａｌ ｆａｎｔａｓｙ"]}
+{"fn": "normalize_title", "args": ["emoji 🔥 bonfire"]}
+{"fn": "fallback_search_term", "args": ["emoji 🔥 bonfire"]}
+{"fn": "strip_edition_suffix", "args": ["emoji 🔥 bonfire"]}
+{"fn": "normalize_title", "args": ["collector's edition"]}
+{"fn": "fallback_search_term", "args": ["collector's edition"]}
+{"fn": "strip_edition_suffix", "args": ["collector's edition"]}
+{"fn": "normalize_title", "args": ["Game Collector’s Edition"]}
+{"fn": "fallback_search_term", "args": ["Game Collector’s Edition"]}
+{"fn": "strip_edition_suffix", "args": ["game collector’s edition"]}
+{"fn": "title_score", "args": ["DARK SOULS™ III", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["DARK SOULS™ III", "ELDEN RING"]}
+{"fn": "title_score", "args": ["DARK SOULS™ III", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["DARK SOULS™ III", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["DARK SOULS™ III", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["DARK SOULS™ III", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["DARK SOULS™ III", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["DARK SOULS™ III", "GOTY"]}
+{"fn": "title_score", "args": ["DARK SOULS™ III", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["DARK SOULS™ III", "straße STRASSE"]}
+{"fn": "title_score", "args": ["Dark Souls III", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["Dark Souls III", "ELDEN RING"]}
+{"fn": "title_score", "args": ["Dark Souls III", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["Dark Souls III", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["Dark Souls III", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["Dark Souls III", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["Dark Souls III", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["Dark Souls III", "GOTY"]}
+{"fn": "title_score", "args": ["Dark Souls III", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["Dark Souls III", "straße STRASSE"]}
+{"fn": "title_score", "args": ["Dark Souls 3", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["Dark Souls 3", "ELDEN RING"]}
+{"fn": "title_score", "args": ["Dark Souls 3", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["Dark Souls 3", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["Dark Souls 3", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["Dark Souls 3", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["Dark Souls 3", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["Dark Souls 3", "GOTY"]}
+{"fn": "title_score", "args": ["Dark Souls 3", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["Dark Souls 3", "straße STRASSE"]}
+{"fn": "title_score", "args": ["ELDEN RING", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["ELDEN RING", "ELDEN RING"]}
+{"fn": "title_score", "args": ["ELDEN RING", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["ELDEN RING", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["ELDEN RING", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["ELDEN RING", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["ELDEN RING", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["ELDEN RING", "GOTY"]}
+{"fn": "title_score", "args": ["ELDEN RING", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["ELDEN RING", "straße STRASSE"]}
+{"fn": "title_score", "args": ["Elden Ring: Shadow of the Erdtree", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["Elden Ring: Shadow of the Erdtree", "ELDEN RING"]}
+{"fn": "title_score", "args": ["Elden Ring: Shadow of the Erdtree", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["Elden Ring: Shadow of the Erdtree", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["Elden Ring: Shadow of the Erdtree", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["Elden Ring: Shadow of the Erdtree", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["Elden Ring: Shadow of the Erdtree", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["Elden Ring: Shadow of the Erdtree", "GOTY"]}
+{"fn": "title_score", "args": ["Elden Ring: Shadow of the Erdtree", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["Elden Ring: Shadow of the Erdtree", "straße STRASSE"]}
+{"fn": "title_score", "args": ["Pokémon Legends: Arceus", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["Pokémon Legends: Arceus", "ELDEN RING"]}
+{"fn": "title_score", "args": ["Pokémon Legends: Arceus", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["Pokémon Legends: Arceus", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["Pokémon Legends: Arceus", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["Pokémon Legends: Arceus", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["Pokémon Legends: Arceus", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["Pokémon Legends: Arceus", "GOTY"]}
+{"fn": "title_score", "args": ["Pokémon Legends: Arceus", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["Pokémon Legends: Arceus", "straße STRASSE"]}
+{"fn": "title_score", "args": ["Pokemon Legends Arceus", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["Pokemon Legends Arceus", "ELDEN RING"]}
+{"fn": "title_score", "args": ["Pokemon Legends Arceus", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["Pokemon Legends Arceus", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["Pokemon Legends Arceus", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["Pokemon Legends Arceus", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["Pokemon Legends Arceus", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["Pokemon Legends Arceus", "GOTY"]}
+{"fn": "title_score", "args": ["Pokemon Legends Arceus", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["Pokemon Legends Arceus", "straße STRASSE"]}
+{"fn": "title_score", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition", "ELDEN RING"]}
+{"fn": "title_score", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition", "GOTY"]}
+{"fn": "title_score", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["The Witcher 3: Wild Hunt - Game of the Year Edition", "straße STRASSE"]}
+{"fn": "title_score", "args": ["The Witcher 3 Wild Hunt", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["The Witcher 3 Wild Hunt", "ELDEN RING"]}
+{"fn": "title_score", "args": ["The Witcher 3 Wild Hunt", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["The Witcher 3 Wild Hunt", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["The Witcher 3 Wild Hunt", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["The Witcher 3 Wild Hunt", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["The Witcher 3 Wild Hunt", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["The Witcher 3 Wild Hunt", "GOTY"]}
+{"fn": "title_score", "args": ["The Witcher 3 Wild Hunt", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["The Witcher 3 Wild Hunt", "straße STRASSE"]}
+{"fn": "title_score", "args": ["Skyrim Special Edition", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["Skyrim Special Edition", "ELDEN RING"]}
+{"fn": "title_score", "args": ["Skyrim Special Edition", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["Skyrim Special Edition", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["Skyrim Special Edition", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["Skyrim Special Edition", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["Skyrim Special Edition", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["Skyrim Special Edition", "GOTY"]}
+{"fn": "title_score", "args": ["Skyrim Special Edition", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["Skyrim Special Edition", "straße STRASSE"]}
+{"fn": "title_score", "args": ["The Elder Scrolls V: Skyrim Special Edition", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["The Elder Scrolls V: Skyrim Special Edition", "ELDEN RING"]}
+{"fn": "title_score", "args": ["The Elder Scrolls V: Skyrim Special Edition", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["The Elder Scrolls V: Skyrim Special Edition", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["The Elder Scrolls V: Skyrim Special Edition", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["The Elder Scrolls V: Skyrim Special Edition", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["The Elder Scrolls V: Skyrim Special Edition", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["The Elder Scrolls V: Skyrim Special Edition", "GOTY"]}
+{"fn": "title_score", "args": ["The Elder Scrolls V: Skyrim Special Edition", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["The Elder Scrolls V: Skyrim Special Edition", "straße STRASSE"]}
+{"fn": "title_score", "args": ["Baldur's Gate 3", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["Baldur's Gate 3", "ELDEN RING"]}
+{"fn": "title_score", "args": ["Baldur's Gate 3", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["Baldur's Gate 3", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["Baldur's Gate 3", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["Baldur's Gate 3", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["Baldur's Gate 3", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["Baldur's Gate 3", "GOTY"]}
+{"fn": "title_score", "args": ["Baldur's Gate 3", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["Baldur's Gate 3", "straße STRASSE"]}
+{"fn": "title_score", "args": ["Baldur’s Gate III", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["Baldur’s Gate III", "ELDEN RING"]}
+{"fn": "title_score", "args": ["Baldur’s Gate III", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["Baldur’s Gate III", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["Baldur’s Gate III", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["Baldur’s Gate III", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["Baldur’s Gate III", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["Baldur’s Gate III", "GOTY"]}
+{"fn": "title_score", "args": ["Baldur’s Gate III", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["Baldur’s Gate III", "straße STRASSE"]}
+{"fn": "title_score", "args": ["Final Fantasy VII Remake", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["Final Fantasy VII Remake", "ELDEN RING"]}
+{"fn": "title_score", "args": ["Final Fantasy VII Remake", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["Final Fantasy VII Remake", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["Final Fantasy VII Remake", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["Final Fantasy VII Remake", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["Final Fantasy VII Remake", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["Final Fantasy VII Remake", "GOTY"]}
+{"fn": "title_score", "args": ["Final Fantasy VII Remake", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["Final Fantasy VII Remake", "straße STRASSE"]}
+{"fn": "title_score", "args": ["FINAL FANTASY VII REMAKE INTERGRADE", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["FINAL FANTASY VII REMAKE INTERGRADE", "ELDEN RING"]}
+{"fn": "title_score", "args": ["FINAL FANTASY VII REMAKE INTERGRADE", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["FINAL FANTASY VII REMAKE INTERGRADE", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["FINAL FANTASY VII REMAKE INTERGRADE", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["FINAL FANTASY VII REMAKE INTERGRADE", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["FINAL FANTASY VII REMAKE INTERGRADE", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["FINAL FANTASY VII REMAKE INTERGRADE", "GOTY"]}
+{"fn": "title_score", "args": ["FINAL FANTASY VII REMAKE INTERGRADE", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["FINAL FANTASY VII REMAKE INTERGRADE", "straße STRASSE"]}
+{"fn": "title_score", "args": ["Disco Elysium - The Final Cut", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["Disco Elysium - The Final Cut", "ELDEN RING"]}
+{"fn": "title_score", "args": ["Disco Elysium - The Final Cut", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["Disco Elysium - The Final Cut", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["Disco Elysium - The Final Cut", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["Disco Elysium - The Final Cut", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["Disco Elysium - The Final Cut", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["Disco Elysium - The Final Cut", "GOTY"]}
+{"fn": "title_score", "args": ["Disco Elysium - The Final Cut", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["Disco Elysium - The Final Cut", "straße STRASSE"]}
+{"fn": "title_score", "args": ["Death Stranding Director's Cut", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["Death Stranding Director's Cut", "ELDEN RING"]}
+{"fn": "title_score", "args": ["Death Stranding Director's Cut", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["Death Stranding Director's Cut", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["Death Stranding Director's Cut", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["Death Stranding Director's Cut", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["Death Stranding Director's Cut", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["Death Stranding Director's Cut", "GOTY"]}
+{"fn": "title_score", "args": ["Death Stranding Director's Cut", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["Death Stranding Director's Cut", "straße STRASSE"]}
+{"fn": "title_score", "args": ["DEATH STRANDING DIRECTOR’S CUT", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["DEATH STRANDING DIRECTOR’S CUT", "ELDEN RING"]}
+{"fn": "title_score", "args": ["DEATH STRANDING DIRECTOR’S CUT", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["DEATH STRANDING DIRECTOR’S CUT", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["DEATH STRANDING DIRECTOR’S CUT", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["DEATH STRANDING DIRECTOR’S CUT", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["DEATH STRANDING DIRECTOR’S CUT", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["DEATH STRANDING DIRECTOR’S CUT", "GOTY"]}
+{"fn": "title_score", "args": ["DEATH STRANDING DIRECTOR’S CUT", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["DEATH STRANDING DIRECTOR’S CUT", "straße STRASSE"]}
+{"fn": "title_score", "args": ["Mass Effect™ Legendary Edition", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["Mass Effect™ Legendary Edition", "ELDEN RING"]}
+{"fn": "title_score", "args": ["Mass Effect™ Legendary Edition", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["Mass Effect™ Legendary Edition", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["Mass Effect™ Legendary Edition", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["Mass Effect™ Legendary Edition", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["Mass Effect™ Legendary Edition", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["Mass Effect™ Legendary Edition", "GOTY"]}
+{"fn": "title_score", "args": ["Mass Effect™ Legendary Edition", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["Mass Effect™ Legendary Edition", "straße STRASSE"]}
+{"fn": "title_score", "args": ["Tomb Raider: Definitive Edition", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["Tomb Raider: Definitive Edition", "ELDEN RING"]}
+{"fn": "title_score", "args": ["Tomb Raider: Definitive Edition", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["Tomb Raider: Definitive Edition", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["Tomb Raider: Definitive Edition", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["Tomb Raider: Definitive Edition", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["Tomb Raider: Definitive Edition", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["Tomb Raider: Definitive Edition", "GOTY"]}
+{"fn": "title_score", "args": ["Tomb Raider: Definitive Edition", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["Tomb Raider: Definitive Edition", "straße STRASSE"]}
+{"fn": "title_score", "args": ["Definitive Edition", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["Definitive Edition", "ELDEN RING"]}
+{"fn": "title_score", "args": ["Definitive Edition", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["Definitive Edition", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["Definitive Edition", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["Definitive Edition", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["Definitive Edition", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["Definitive Edition", "GOTY"]}
+{"fn": "title_score", "args": ["Definitive Edition", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["Definitive Edition", "straße STRASSE"]}
+{"fn": "title_score", "args": ["GOTY", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["GOTY", "ELDEN RING"]}
+{"fn": "title_score", "args": ["GOTY", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["GOTY", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["GOTY", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["GOTY", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["GOTY", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["GOTY", "GOTY"]}
+{"fn": "title_score", "args": ["GOTY", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["GOTY", "straße STRASSE"]}
+{"fn": "title_score", "args": ["Sid Meier's Civilization® VI", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["Sid Meier's Civilization® VI", "ELDEN RING"]}
+{"fn": "title_score", "args": ["Sid Meier's Civilization® VI", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["Sid Meier's Civilization® VI", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["Sid Meier's Civilization® VI", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["Sid Meier's Civilization® VI", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["Sid Meier's Civilization® VI", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["Sid Meier's Civilization® VI", "GOTY"]}
+{"fn": "title_score", "args": ["Sid Meier's Civilization® VI", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["Sid Meier's Civilization® VI", "straße STRASSE"]}
+{"fn": "title_score", "args": ["NieR:Automata™", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["NieR:Automata™", "ELDEN RING"]}
+{"fn": "title_score", "args": ["NieR:Automata™", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["NieR:Automata™", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["NieR:Automata™", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["NieR:Automata™", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["NieR:Automata™", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["NieR:Automata™", "GOTY"]}
+{"fn": "title_score", "args": ["NieR:Automata™", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["NieR:Automata™", "straße STRASSE"]}
+{"fn": "title_score", "args": ["Café Ⅻ ｆｕｌｌｗｉｄｔｈ", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["Café Ⅻ ｆｕｌｌｗｉｄｔｈ", "ELDEN RING"]}
+{"fn": "title_score", "args": ["Café Ⅻ ｆｕｌｌｗｉｄｔｈ", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["Café Ⅻ ｆｕｌｌｗｉｄｔｈ", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["Café Ⅻ ｆｕｌｌｗｉｄｔｈ", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["Café Ⅻ ｆｕｌｌｗｉｄｔｈ", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["Café Ⅻ ｆｕｌｌｗｉｄｔｈ", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["Café Ⅻ ｆｕｌｌｗｉｄｔｈ", "GOTY"]}
+{"fn": "title_score", "args": ["Café Ⅻ ｆｕｌｌｗｉｄｔｈ", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["Café Ⅻ ｆｕｌｌｗｉｄｔｈ", "straße STRASSE"]}
+{"fn": "title_score", "args": ["İstanbul ıı", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["İstanbul ıı", "ELDEN RING"]}
+{"fn": "title_score", "args": ["İstanbul ıı", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["İstanbul ıı", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["İstanbul ıı", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["İstanbul ıı", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["İstanbul ıı", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["İstanbul ıı", "GOTY"]}
+{"fn": "title_score", "args": ["İstanbul ıı", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["İstanbul ıı", "straße STRASSE"]}
+{"fn": "title_score", "args": ["Kelvin K test", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["Kelvin K test", "ELDEN RING"]}
+{"fn": "title_score", "args": ["Kelvin K test", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["Kelvin K test", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["Kelvin K test", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["Kelvin K test", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["Kelvin K test", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["Kelvin K test", "GOTY"]}
+{"fn": "title_score", "args": ["Kelvin K test", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["Kelvin K test", "straße STRASSE"]}
+{"fn": "title_score", "args": ["straße STRASSE", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["straße STRASSE", "ELDEN RING"]}
+{"fn": "title_score", "args": ["straße STRASSE", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["straße STRASSE", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["straße STRASSE", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["straße STRASSE", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["straße STRASSE", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["straße STRASSE", "GOTY"]}
+{"fn": "title_score", "args": ["straße STRASSE", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["straße STRASSE", "straße STRASSE"]}
+{"fn": "title_score", "args": ["  spaced   out  ", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["  spaced   out  ", "ELDEN RING"]}
+{"fn": "title_score", "args": ["  spaced   out  ", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["  spaced   out  ", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["  spaced   out  ", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["  spaced   out  ", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["  spaced   out  ", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["  spaced   out  ", "GOTY"]}
+{"fn": "title_score", "args": ["  spaced   out  ", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["  spaced   out  ", "straße STRASSE"]}
+{"fn": "title_score", "args": ["", "DARK SOULS™ III"]}
+{"fn": "title_score", "args": ["", "ELDEN RING"]}
+{"fn": "title_score", "args": ["", "Pokemon Legends Arceus"]}
+{"fn": "title_score", "args": ["", "Skyrim Special Edition"]}
+{"fn": "title_score", "args": ["", "Baldur’s Gate III"]}
+{"fn": "title_score", "args": ["", "Disco Elysium - The Final Cut"]}
+{"fn": "title_score", "args": ["", "Mass Effect™ Legendary Edition"]}
+{"fn": "title_score", "args": ["", "GOTY"]}
+{"fn": "title_score", "args": ["", "Café Ⅻ ｆｕｌｌｗｉｄｔｈ"]}
+{"fn": "title_score", "args": ["", "straße STRASSE"]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "DARK SOULS™ III"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "DARK SOULS™ III", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "Dark Souls III"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "Dark Souls III", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "Dark Souls 3"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "Dark Souls 3", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "ELDEN RING"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "ELDEN RING", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "Elden Ring: Shadow of the Erdtree"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "Elden Ring: Shadow of the Erdtree", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "Pokémon Legends: Arceus"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "Pokémon Legends: Arceus", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "Pokemon Legends Arceus"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "Pokemon Legends Arceus", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "The Witcher 3: Wild Hunt - Game of the Year Edition"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "The Witcher 3: Wild Hunt - Game of the Year Edition", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "The Witcher 3 Wild Hunt"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "The Witcher 3 Wild Hunt", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "Skyrim Special Edition"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "Skyrim Special Edition", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "The Elder Scrolls V: Skyrim Special Edition"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "The Elder Scrolls V: Skyrim Special Edition", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "Baldur's Gate 3"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "Baldur's Gate 3", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "Baldur’s Gate III"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "Baldur’s Gate III", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "Final Fantasy VII Remake"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "Final Fantasy VII Remake", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "FINAL FANTASY VII REMAKE INTERGRADE"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "FINAL FANTASY VII REMAKE INTERGRADE", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "Disco Elysium - The Final Cut"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "Disco Elysium - The Final Cut", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "Death Stranding Director's Cut"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "Death Stranding Director's Cut", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "DEATH STRANDING DIRECTOR’S CUT"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "DEATH STRANDING DIRECTOR’S CUT", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "Mass Effect™ Legendary Edition"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "Mass Effect™ Legendary Edition", 0.9]}
+{"fn": "select_best_candidate", "args": [[{"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}], "Tomb Raider: Definitive Edition"]}
+{"fn": "select_best_candidate", "args": [[{"id": 21, "name": "Baldur's Gate 3", "types": ["steam"]}, {"id": 20, "name": "The Elder Scrolls V: Skyrim Special Edition", "types": ["steam"]}, {"id": 19, "name": "Skyrim Special Edition", "types": ["steam"]}, {"id": 18, "name": "The Witcher 3 Wild Hunt", "types": ["steam"]}, {"id": 17, "name": "The Witcher 3: Wild Hunt - Game of the Year Edition", "types": ["steam"]}, {"id": 16, "name": "Pokemon Legends Arceus", "types": ["steam"]}, {"id": 15, "name": "Pokémon Legends: Arceus", "types": ["steam"]}, {"id": 14, "name": "Elden Ring: Shadow of the Erdtree", "types": ["steam"]}, {"id": 13, "name": "ELDEN RING", "types": ["steam"]}, {"id": 12, "name": "Dark Souls 3", "types": ["steam"]}, {"id": 11, "name": "Dark Souls III", "types": ["steam"]}, {"id": 10, "name": "DARK SOULS™ III", "types": ["steam"]}], "Tomb Raider: Definitive Edition", 0.9]}
+{"fn": "select_best_candidate", "args": [[], "x"]}
+{"fn": "select_best_candidate", "args": [[{"id": 5, "name": "A b", "types": []}, {"id": 3, "name": "a B", "types": []}], "a b"]}

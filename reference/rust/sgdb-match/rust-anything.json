@@ -1,0 +1,129 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "bonfire_ref/sgdb_match/",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "sgdb-match",
+  "exports": [
+    {
+      "name": "normalize_title",
+      "file": "bonfire_ref/sgdb_match/matching.py",
+      "line": 45,
+      "params": [
+        {
+          "name": "title",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "strip_edition_suffix",
+      "file": "bonfire_ref/sgdb_match/matching.py",
+      "line": 61,
+      "params": [
+        {
+          "name": "normalized",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fallback_search_term",
+      "file": "bonfire_ref/sgdb_match/matching.py",
+      "line": 73,
+      "params": [
+        {
+          "name": "title",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "title_score",
+      "file": "bonfire_ref/sgdb_match/matching.py",
+      "line": 88,
+      "params": [
+        {
+          "name": "candidate_name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "target_title",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "select_best_candidate",
+      "file": "bonfire_ref/sgdb_match/matching.py",
+      "line": 106,
+      "params": [
+        {
+          "name": "candidates",
+          "ts_type": "SgdbGame[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "target_title",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "min_score",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false,
+          "default": "MIN_MATCH_SCORE"
+        }
+      ],
+      "returns": "SgdbGame | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "SgdbGame",
+      "file": "bonfire_ref/sgdb_match/types.py",
+      "line": 8,
+      "reason": "class: decorated with `@dataclass`, public class attribute `id`, public class attribute `name`, public class attribute `types`"
+    }
+  ],
+  "end_state": "replace"
+}

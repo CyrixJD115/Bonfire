@@ -1,0 +1,147 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "bonfire_ref/pathres/",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "pathres",
+  "exports": [
+    {
+      "name": "normalize_separators",
+      "file": "bonfire_ref/pathres/path_resolver.py",
+      "line": 152,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolve_wine_path",
+      "file": "bonfire_ref/pathres/path_resolver.py",
+      "line": 221,
+      "params": [
+        {
+          "name": "wine_prefix",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "windows_path_or_suffix",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "pypath",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolve_wine_save_path",
+      "file": "bonfire_ref/pathres/path_resolver.py",
+      "line": 308,
+      "params": [
+        {
+          "name": "wine_prefix",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "windows_suffix",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "pypath",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolve_save_path",
+      "file": "bonfire_ref/pathres/path_resolver.py",
+      "line": 392,
+      "params": [
+        {
+          "name": "windows_path",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "wine_prefix",
+          "ts_type": "pypath | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        }
+      ],
+      "returns": "ResolvedSavePath",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolve_epic_save_path",
+      "file": "bonfire_ref/pathres/path_resolver.py",
+      "line": 411,
+      "params": [
+        {
+          "name": "wine_prefix",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "cloud_save_folder",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "pypath | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "detect_wine_user",
+      "file": "bonfire_ref/pathres/path_resolver.py",
+      "line": 162,
+      "reason": "reads the environment (`os.environ`): the recording would hold this machine's value"
+    },
+    {
+      "name": "resolve_windows_native",
+      "file": "bonfire_ref/pathres/path_resolver.py",
+      "line": 340,
+      "reason": "reads the environment (`os.environ`): the recording would hold this machine's value"
+    },
+    {
+      "name": "ResolvedSavePath",
+      "file": "bonfire_ref/pathres/path_resolver.py",
+      "line": 135,
+      "reason": "class: decorated with `@dataclass`, public class attribute `exists`, public class attribute `is_wine`, public class attribute `source_os`, public class attribute `target_path`"
+    }
+  ],
+  "end_state": "replace"
+}

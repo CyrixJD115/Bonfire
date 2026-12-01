@@ -1,0 +1,1 @@
+# Unit crates use rustfmt defaults (bfr has its own config); stops the repo-root config from applying.

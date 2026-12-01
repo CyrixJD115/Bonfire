@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Bonfire",
+  "version": "0.3.0",
+  "identifier": "app.bonfire.desktop",
+  "build": {
+    "frontendDist": "../../ui/build",
+    "beforeBuildCommand": "npm --prefix ../ui run build"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["deb", "rpm", "appimage", "nsis", "msi", "dmg", "app"],
+    "category": "Utility",
+    "shortDescription": "Game save backups for Steam, Heroic, emulators and more",
+    "longDescription": "Bonfire finds your game saves across Steam (Proton included), Heroic, Lutris, Bottles, emulators and RecompLauncher, keeps versioned compressed backups, restores them in one click and syncs them to a Bonfire hub.",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "linux": {
+      "deb": { "depends": ["libayatana-appindicator3-1"] }
+    }
+  }
+}

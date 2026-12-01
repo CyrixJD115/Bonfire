@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The window loads the local Bonfire server; it needs no Tauri IPC.",
+  "windows": ["main"],
+  "permissions": []
+}

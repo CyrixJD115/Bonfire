@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/ported/sgdb-match",
+    "crates/ported/pathres",
+    "crates/ported/steam",
+    "crates/ported/heroic",
+    "crates/ported/bfr",
+    "crates/bonfire-core",
+    "crates/bonfire-server",
+    "crates/bonfire",
+]
+exclude = ["reference", "app"]
+
+[workspace.package]
+version = "0.3.0"
+edition = "2024"
+license = "GPL-3.0-only"
+rust-version = "1.90"
+repository = "https://github.com/CyrixJD115/bonfire"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = "debuginfo"

@@ -1,0 +1,14 @@
+{
+  "unit": "bonfire_ref/sgdb_match/matching.py",
+  "files": 2,
+  "fingerprint": "1dda7c0b7044ffd3",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false
+  },
+  "cases": 293,
+  "cases_hash": "42d90c76e2bfb230",
+  "generated": 293,
+  "dropped": 0,
+  "inapplicable": 0
+}

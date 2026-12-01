@@ -1,0 +1,95 @@
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_metadata_readable_without0/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_metadata_readable_without0/b.bfr"}], "kwargs": {"algorithm": "zstd", "level": 7, "source": {"kind": "game", "registry_key": "steam:1", "name": "G"}, "owner": {"machine_id": "m1"}}}
+{"fn": "normalize_algorithm", "args": ["zstd"]}
+{"fn": "normalize_level", "args": ["zstd", 7]}
+{"fn": "iter_backup_files", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_metadata_readable_without0/saves"}, null, null]}
+{"fn": "read_metadata", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_metadata_readable_without0/b.bfr"}]}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_symlinks_excluded0/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_symlinks_excluded0/b.bfr"}]}
+{"fn": "normalize_level", "args": ["zstd", 3]}
+{"fn": "iter_backup_files", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_symlinks_excluded0/saves"}, null, null]}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_exclude_and_include0/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_exclude_and_include0/b.bfr"}], "kwargs": {"exclude": ["*.log"]}}
+{"fn": "iter_backup_files", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_exclude_and_include0/saves"}, null, ["*.log"]]}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_exclude_and_include0/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_exclude_and_include0/b2.bfr"}], "kwargs": {"include": ["sub/*"]}}
+{"fn": "iter_backup_files", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_exclude_and_include0/saves"}, ["sub/*"], null]}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_level_clamping0/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_level_clamping0/b.bfr"}], "kwargs": {"algorithm": "zstd", "level": 99}}
+{"fn": "normalize_level", "args": ["zstd", 99]}
+{"fn": "iter_backup_files", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_level_clamping0/saves"}, null, null]}
+{"fn": "normalize_level", "args": ["zstd", 22]}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_level_clamping0/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_level_clamping0/b.bfr"}], "kwargs": {"algorithm": "zstd", "level": -5}}
+{"fn": "normalize_level", "args": ["zstd", -5]}
+{"fn": "normalize_level", "args": ["zstd", 1]}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_unknown_algorithm_rejecte0/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_unknown_algorithm_rejecte0/x.bfr"}], "kwargs": {"algorithm": "lzma"}}
+{"fn": "normalize_algorithm", "args": ["lzma"]}
+{"fn": "supported_algorithms", "args": []}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_missing_source_rejected0/nope"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_missing_source_rejected0/x.bfr"}]}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_compression_ratio0/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_compression_ratio0/b.bfr"}], "kwargs": {"algorithm": "none", "level": 0}}
+{"fn": "normalize_algorithm", "args": ["none"]}
+{"fn": "normalize_level", "args": ["none", 0]}
+{"fn": "iter_backup_files", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_compression_ratio0/saves"}, null, null]}
+{"fn": "read_metadata", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_compression_ratio0/b.bfr"}]}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_compression_ratio0/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_compression_ratio0/b2.bfr"}], "kwargs": {"algorithm": "zstd", "level": 19}}
+{"fn": "normalize_level", "args": ["zstd", 19]}
+{"fn": "read_metadata", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_compression_ratio0/b2.bfr"}]}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_zstd0/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_zstd0/zstd3.bfr"}], "kwargs": {"algorithm": "zstd", "level": 3}}
+{"fn": "iter_backup_files", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_zstd0/saves"}, null, null]}
+{"fn": "extract_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_zstd0/zstd3.bfr"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_zstd0/out-zstd3"}]}
+{"fn": "read_metadata", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_zstd0/zstd3.bfr"}]}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_zstd1/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_zstd1/zstd19.bfr"}], "kwargs": {"algorithm": "zstd", "level": 19}}
+{"fn": "iter_backup_files", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_zstd1/saves"}, null, null]}
+{"fn": "extract_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_zstd1/zstd19.bfr"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_zstd1/out-zstd19"}]}
+{"fn": "read_metadata", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_zstd1/zstd19.bfr"}]}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_gzip0/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_gzip0/gzip9.bfr"}], "kwargs": {"algorithm": "gzip", "level": 9}}
+{"fn": "normalize_algorithm", "args": ["gzip"]}
+{"fn": "normalize_level", "args": ["gzip", 9]}
+{"fn": "iter_backup_files", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_gzip0/saves"}, null, null]}
+{"fn": "extract_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_gzip0/gzip9.bfr"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_gzip0/out-gzip9"}]}
+{"fn": "read_metadata", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_gzip0/gzip9.bfr"}]}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_none0/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_none0/none0.bfr"}], "kwargs": {"algorithm": "none", "level": 0}}
+{"fn": "iter_backup_files", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_none0/saves"}, null, null]}
+{"fn": "extract_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_none0/none0.bfr"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_none0/out-none0"}]}
+{"fn": "read_metadata", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_none0/none0.bfr"}]}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_brot0/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_brot0/brotli5.bfr"}], "kwargs": {"algorithm": "brotli", "level": 5}}
+{"fn": "normalize_algorithm", "args": ["brotli"]}
+{"fn": "normalize_level", "args": ["brotli", 5]}
+{"fn": "iter_backup_files", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_brot0/saves"}, null, null]}
+{"fn": "extract_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_brot0/brotli5.bfr"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_brot0/out-brotli5"}]}
+{"fn": "read_metadata", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_roundtrip_all_codecs_brot0/brotli5.bfr"}]}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_shallow_and_deep0/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_shallow_and_deep0/b.bfr"}]}
+{"fn": "iter_backup_files", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_shallow_and_deep0/saves"}, null, null]}
+{"fn": "verify_archive", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_shallow_and_deep0/b.bfr"}, "c32ce64b8bf28565a945625d2b3757765761b5b7a725b699505ff9b2160caeb4", true]}
+{"fn": "read_metadata", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_shallow_and_deep0/b.bfr"}]}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_tampered_file_fails_clean0/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_tampered_file_fails_clean0/b.bfr"}]}
+{"fn": "iter_backup_files", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_tampered_file_fails_clean0/saves"}, null, null]}
+{"fn": "verify_archive", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_tampered_file_fails_clean0/bad.bfr"}], "kwargs": {"deep": true}}
+{"fn": "read_metadata", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_tampered_file_fails_clean0/bad.bfr"}]}
+{"fn": "extract_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_tampered_file_fails_clean0/bad.bfr"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_tampered_file_fails_clean0/x"}]}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_selected_subtree0/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_selected_subtree0/b.bfr"}], "kwargs": {"exclude": ["*.log"]}}
+{"fn": "iter_backup_files", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_selected_subtree0/saves"}, null, ["*.log"]]}
+{"fn": "extract_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_selected_subtree0/b.bfr"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_selected_subtree0/restore"}, ["sub"]]}
+{"fn": "read_metadata", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_selected_subtree0/b.bfr"}]}
+{"fn": "extract_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_traversal_rejected0/evil.bfr"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_traversal_rejected0/dest"}]}
+{"fn": "read_metadata", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_traversal_rejected0/evil.bfr"}]}
+{"fn": "list_backup_contents", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_list_legacy_contents0/legacy.bfr"}]}
+{"fn": "is_bfr2", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_list_legacy_contents0/legacy.bfr"}]}
+{"fn": "sniff_algorithm", "args": [{"$bytes": [40, 181, 47, 253, 96, 0, 39, 61, 2, 0, 116, 2, 111, 108, 100, 46, 115, 97, 118, 0, 48, 48, 48, 48, 54, 52, 52, 48, 48, 48, 48, 49, 0, 48, 48, 55, 50, 51, 53, 0, 32, 48, 0, 117, 115, 116, 97, 114, 0, 48, 120, 11, 0, 145, 5, 112, 0, 47, 0, 144, 30, 4, 168, 32, 222, 144, 26, 0, 210, 113, 43, 252, 132, 49, 192, 177, 114, 153, 156, 0, 23]}]}
+{"fn": "decompress_bytes", "args": [{"$bytes": [40, 181, 47, 253, 96, 0, 39, 61, 2, 0, 116, 2, 111, 108, 100, 46, 115, 97, 118, 0, 48, 48, 48, 48, 54, 52, 52, 48, 48, 48, 48, 49, 0, 48, 48, 55, 50, 51, 53, 0, 32, 48, 0, 117, 115, 116, 97, 114, 0, 48, 120, 11, 0, 145, 5, 112, 0, 47, 0, 144, 30, 4, 168, 32, 222, 144, 26, 0, 210, 113, 43, 252, 132, 49, 192, 177, 114, 153, 156, 0, 23]}, "zstd"]}
+{"fn": "extract_legacy", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_extract_legacy0/legacy.bfr"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_extract_legacy0/out"}]}
+{"fn": "build_backup", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_content_hash_stable_acros0/saves"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_content_hash_stable_acros0/a.bfr"}], "kwargs": {"algorithm": "gzip", "level": 1}}
+{"fn": "normalize_level", "args": ["gzip", 1]}
+{"fn": "iter_backup_files", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_content_hash_stable_acros0/saves"}, null, null]}
+{"fn": "recompress_archive", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_content_hash_stable_acros0/a.bfr"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_content_hash_stable_acros0/b.bfr"}, "zstd", 19]}
+{"fn": "read_metadata_or_none", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_content_hash_stable_acros0/a.bfr"}]}
+{"fn": "read_metadata", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_content_hash_stable_acros0/a.bfr"}]}
+{"fn": "is_bfr2", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_content_hash_stable_acros0/a.bfr"}]}
+{"fn": "read_metadata", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_content_hash_stable_acros0/b.bfr"}]}
+{"fn": "recompress_archive", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_legacy_to_bfr20/legacy.bfr"}, {"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_legacy_to_bfr20/converted.bfr"}, "gzip", 9, {"kind": "custom"}]}
+{"fn": "read_metadata_or_none", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_legacy_to_bfr20/legacy.bfr"}]}
+{"fn": "read_metadata", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_legacy_to_bfr20/legacy.bfr"}]}
+{"fn": "is_bfr2", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_legacy_to_bfr20/legacy.bfr"}]}
+{"fn": "decompress_legacy_bytes", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_legacy_to_bfr20/legacy.bfr"}]}
+{"fn": "sniff_algorithm", "args": [{"$bytes": [40, 181, 47, 253, 96, 0, 39, 53, 2, 0, 116, 2, 115, 46, 115, 97, 118, 0, 48, 48, 48, 48, 54, 52, 52, 48, 48, 48, 48, 55, 54, 0, 48, 48, 54, 55, 51, 49, 0, 32, 48, 0, 117, 115, 116, 97, 114, 0, 48, 121, 0, 10, 0, 8, 4, 240, 2, 15, 212, 131, 0, 21, 196, 27, 82, 3, 64, 58, 110, 133, 159, 218, 0, 56, 86, 46, 179, 19, 40, 2]}]}
+{"fn": "decompress_bytes", "args": [{"$bytes": [40, 181, 47, 253, 96, 0, 39, 53, 2, 0, 116, 2, 115, 46, 115, 97, 118, 0, 48, 48, 48, 48, 54, 52, 52, 48, 48, 48, 48, 55, 54, 0, 48, 48, 54, 55, 51, 49, 0, 32, 48, 0, 117, 115, 116, 97, 114, 0, 48, 121, 0, 10, 0, 8, 4, 240, 2, 15, 212, 131, 0, 21, 196, 27, 82, 3, 64, 58, 110, 133, 159, 218, 0, 56, 86, 46, 179, 19, 40, 2]}, "zstd"]}
+{"fn": "verify_archive", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_legacy_to_bfr20/converted.bfr"}], "kwargs": {"deep": true}}
+{"fn": "read_metadata", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-48/test_legacy_to_bfr20/converted.bfr"}]}
+{"fn": "sniff_algorithm", "args": [{"$bytes": [40, 181, 47, 253, 106, 117, 110, 107]}]}
+{"fn": "sniff_algorithm", "args": [{"$bytes": [31, 139, 106, 117, 110, 107]}]}
+{"fn": "sniff_algorithm", "args": [{"$bytes": [112, 108, 97, 105, 110]}]}

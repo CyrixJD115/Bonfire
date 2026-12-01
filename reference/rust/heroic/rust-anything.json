@@ -1,0 +1,115 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "bonfire_ref/heroic/",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "heroic",
+  "exports": [
+    {
+      "name": "heroic_scan_configs",
+      "file": "bonfire_ref/heroic/facade.py",
+      "line": 15,
+      "params": [
+        {
+          "name": "config_dir",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "dict[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "heroic_resolve_save_targets",
+      "file": "bonfire_ref/heroic/facade.py",
+      "line": 34,
+      "params": [
+        {
+          "name": "config_dir",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "dict[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "heroic_scan",
+      "file": "bonfire_ref/heroic/facade.py",
+      "line": 48,
+      "params": [
+        {
+          "name": "config_dir",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "dict[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "detect_heroic_config_dir",
+      "file": "bonfire_ref/heroic/heroic_scanner.py",
+      "line": 96,
+      "params": [],
+      "returns": "pypath | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "heroic_config_candidates",
+      "file": "bonfire_ref/heroic/heroic_scanner.py",
+      "line": 73,
+      "reason": "reads the environment (`os.environ`): the recording would hold this machine's value"
+    },
+    {
+      "name": "HeroicGameConfig",
+      "file": "bonfire_ref/heroic/heroic_scanner.py",
+      "line": 43,
+      "reason": "class: `@property` method `is_native_linux`, decorated with `@dataclass`, public class attribute `app_name`, public class attribute `cloud_save_folder`, public class attribute `cloud_saves_supported`, public class attribute `config_file`, public class attribute `platform`, public class attribute `storefront`, public class attribute `title`, public class attribute `wine_prefix`, public class attribute `wine_version`"
+    },
+    {
+      "name": "ResolvedSaveTarget",
+      "file": "bonfire_ref/heroic/heroic_scanner.py",
+      "line": 63,
+      "reason": "class: decorated with `@dataclass`, public class attribute `app_name`, public class attribute `exists`, public class attribute `target_path`, public class attribute `title`, public class attribute `windows_suffix`"
+    },
+    {
+      "name": "HeroicScanner",
+      "file": "bonfire_ref/heroic/heroic_scanner.py",
+      "line": 148,
+      "reason": "class: `@property` method `available`"
+    },
+    {
+      "name": "SyncStatus",
+      "file": "bonfire_ref/heroic/models.py",
+      "line": 9,
+      "reason": "class: inherits from str, Enum, public class attribute `LOCAL_ONLY`, public class attribute `OUTDATED`, public class attribute `SYNCED`, public class attribute `UNWATCHED`"
+    },
+    {
+      "name": "HeroicGame",
+      "file": "bonfire_ref/heroic/models.py",
+      "line": 17,
+      "reason": "class: decorated with `@dataclass`, public class attribute `app_name`, public class attribute `cloud_save_folder`, public class attribute `cloud_saves_supported`, public class attribute `files`, public class attribute `install_path`, public class attribute `platform`, public class attribute `save_dir`, public class attribute `server_hash`, public class attribute `server_last_modified`, public class attribute `storefront`, public class attribute `sync_status`, public class attribute `title`, public class attribute `wine_prefix`, public class attribute `wine_version`"
+    }
+  ],
+  "end_state": "replace"
+}

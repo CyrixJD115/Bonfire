@@ -1,0 +1,276 @@
+@import 'tailwindcss';
+
+/* Bonfire design tokens: warm ash surfaces, ember accent. */
+@theme {
+	--font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+	--color-ash-50: #faf8f6;
+	--color-ash-100: #efebe7;
+	--color-ash-200: #d9d2cb;
+	--color-ash-300: #b8ada3;
+	--color-ash-400: #8f8379;
+	--color-ash-500: #6e635a;
+	--color-ash-600: #554b44;
+	--color-ash-700: #3d3530;
+	--color-ash-800: #2a2420;
+	--color-ash-850: #211c19;
+	--color-ash-900: #181412;
+	--color-ash-950: #0f0c0b;
+
+	--color-ember-50: #fff7ed;
+	--color-ember-100: #ffedd5;
+	--color-ember-200: #fed7aa;
+	--color-ember-300: #fdba74;
+	--color-ember-400: #fb923c;
+	--color-ember-500: #f97316;
+	--color-ember-600: #ea580c;
+	--color-ember-700: #c2410c;
+	--color-ember-800: #9a3412;
+	--color-ember-900: #7c2d12;
+
+	--animate-flicker: flicker 3s ease-in-out infinite;
+	@keyframes flicker {
+		0%,
+		100% {
+			opacity: 1;
+			transform: scale(1);
+		}
+		50% {
+			opacity: 0.85;
+			transform: scale(0.97);
+		}
+	}
+}
+
+/* ---- Themes -------------------------------------------------------------------
+ * Every colour in the UI comes from the ash (surfaces/text) and ember (accent) scales.
+ * A theme swaps the ash scale; the accent scale is derived from one colour, `--accent`
+ * (preset or picked), so any accent works with any theme. Set on <html> by prefs.svelte.ts.
+ */
+:root {
+	--accent: #f97316;
+	--color-ember-50: color-mix(in oklab, var(--accent) 8%, white);
+	--color-ember-100: color-mix(in oklab, var(--accent) 18%, white);
+	--color-ember-200: color-mix(in oklab, var(--accent) 36%, white);
+	--color-ember-300: color-mix(in oklab, var(--accent) 58%, white);
+	--color-ember-400: color-mix(in oklab, var(--accent) 80%, white);
+	--color-ember-500: var(--accent);
+	--color-ember-600: color-mix(in oklab, var(--accent) 86%, black);
+	--color-ember-700: color-mix(in oklab, var(--accent) 70%, black);
+	--color-ember-800: color-mix(in oklab, var(--accent) 55%, black);
+	--color-ember-900: color-mix(in oklab, var(--accent) 40%, black);
+	--glow: color-mix(in oklab, var(--accent) 45%, transparent);
+	color-scheme: dark;
+}
+
+:root[data-theme='midnight'] {
+	--color-ash-50: #f8fafc; --color-ash-100: #eef2f7; --color-ash-200: #d5dce6; --color-ash-300: #aab6c6;
+	--color-ash-400: #7d8ba0; --color-ash-500: #5d6a7e; --color-ash-600: #455064; --color-ash-700: #323b4c;
+	--color-ash-800: #222a38; --color-ash-850: #1a2130; --color-ash-900: #131926; --color-ash-950: #0b0f19;
+}
+:root[data-theme='abyss'] {
+	--color-ash-50: #fafafa; --color-ash-100: #ededed; --color-ash-200: #d4d4d4; --color-ash-300: #a3a3a3;
+	--color-ash-400: #7a7a7a; --color-ash-500: #5c5c5c; --color-ash-600: #404040; --color-ash-700: #2b2b2b;
+	--color-ash-800: #1c1c1c; --color-ash-850: #141414; --color-ash-900: #0c0c0c; --color-ash-950: #000000;
+}
+:root[data-theme='verdant'] {
+	--color-ash-50: #f5f9f6; --color-ash-100: #e6efe9; --color-ash-200: #cadbd0; --color-ash-300: #9fbaa8;
+	--color-ash-400: #74937f; --color-ash-500: #567462; --color-ash-600: #41594b; --color-ash-700: #2f4237;
+	--color-ash-800: #213027; --color-ash-850: #1a261f; --color-ash-900: #131c17; --color-ash-950: #0b110d;
+}
+:root[data-theme='amethyst'] {
+	--color-ash-50: #faf7fc; --color-ash-100: #efe9f4; --color-ash-200: #dcd0e6; --color-ash-300: #bba9cc;
+	--color-ash-400: #9580a9; --color-ash-500: #74618a; --color-ash-600: #5a4a6c; --color-ash-700: #42364f;
+	--color-ash-800: #2e2538; --color-ash-850: #241d2c; --color-ash-900: #1a1521; --color-ash-950: #100c15;
+}
+:root[data-theme='dusk'] {
+	--color-ash-50: #fdf6f3; --color-ash-100: #f5e6e0; --color-ash-200: #e5c9bf; --color-ash-300: #c9a094;
+	--color-ash-400: #a3776c; --color-ash-500: #82594f; --color-ash-600: #66433b; --color-ash-700: #4a2f2a;
+	--color-ash-800: #33201d; --color-ash-850: #2a1917; --color-ash-900: #1f1211; --color-ash-950: #140b0a;
+}
+/* Light: the scale is inverted, and the status colours are darkened to stay readable. */
+:root[data-theme='daylight'] {
+	color-scheme: light;
+	--color-ash-50: #0f0c0b; --color-ash-100: #1f1a17; --color-ash-200: #3d3530; --color-ash-300: #4f4640;
+	--color-ash-400: #6a5f56; --color-ash-500: #8a7e74; --color-ash-600: #b3a89e; --color-ash-700: #d6cec6;
+	--color-ash-800: #e6e0da; --color-ash-850: #efeae5; --color-ash-900: #f8f5f2; --color-ash-950: #fdfcfa;
+	--color-ember-200: color-mix(in oklab, var(--accent) 65%, black);
+	--color-ember-300: color-mix(in oklab, var(--accent) 75%, black);
+	--color-ember-400: color-mix(in oklab, var(--accent) 88%, black);
+	--color-ember-900: color-mix(in oklab, var(--accent) 22%, white);
+	--color-emerald-300: #047857; --color-emerald-400: #059669; --color-emerald-950: #ecfdf5; --color-emerald-800: #6ee7b7; --color-emerald-700: #34d399;
+	--color-amber-300: #b45309; --color-amber-400: #d97706; --color-amber-950: #fffbeb; --color-amber-800: #fcd34d;
+	--color-red-300: #b91c1c; --color-red-400: #dc2626; --color-red-950: #fef2f2; --color-red-900: #fecaca; --color-red-800: #fca5a5;
+	--color-sky-300: #0369a1; --color-sky-800: #7dd3fc;
+}
+
+/* Glass: translucent, blurred cards over the animated backdrop. */
+:root[data-glass='on'] .card {
+	background-color: color-mix(in oklab, var(--color-ash-900) 55%, transparent);
+	backdrop-filter: blur(18px) saturate(1.25);
+	-webkit-backdrop-filter: blur(18px) saturate(1.25);
+	border-color: color-mix(in oklab, var(--color-ash-700) 55%, transparent);
+}
+:root[data-glass='on'] aside.shell,
+:root[data-glass='on'] header.shell {
+	background-color: color-mix(in oklab, var(--color-ash-950) 45%, transparent);
+	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(14px);
+}
+
+:root[data-density='compact'] { font-size: 14.5px; }
+:root[data-density='cozy'] { font-size: 17px; }
+
+/* Reduced motion: the OS setting or the user's choice. */
+@media (prefers-reduced-motion: reduce) {
+	:root:not([data-motion='full']) *,
+	:root:not([data-motion='full']) *::before,
+	:root:not([data-motion='full']) *::after {
+		animation-duration: 0.001ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.001ms !important;
+	}
+}
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+	animation-duration: 0.001ms !important;
+	animation-iteration-count: 1 !important;
+	transition-duration: 0.001ms !important;
+}
+
+/* ---- Motion ------------------------------------------------------------------ */
+@keyframes rise {
+	from { opacity: 0; transform: translateY(10px) scale(0.985); }
+	to { opacity: 1; transform: none; }
+}
+@keyframes shimmer {
+	from { background-position: -200% 0; }
+	to { background-position: 200% 0; }
+}
+@keyframes pulse-glow {
+	0%, 100% { box-shadow: 0 0 0 0 var(--glow); }
+	50% { box-shadow: 0 0 0 6px transparent; }
+}
+@keyframes aurora {
+	0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+	33% { transform: translate3d(8%, -6%, 0) rotate(40deg) scale(1.15); }
+	66% { transform: translate3d(-6%, 5%, 0) rotate(-30deg) scale(0.95); }
+	100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+}
+@keyframes grid-pan {
+	from { background-position: 0 0; }
+	to { background-position: 0 48px; }
+}
+@keyframes count-in {
+	from { opacity: 0; transform: translateY(40%); filter: blur(3px); }
+	to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes diff-flash {
+	from { background-color: color-mix(in oklab, var(--accent) 30%, transparent); }
+	to { background-color: transparent; }
+}
+
+/* Children rise one after another (set --i on each, or rely on nth-child). */
+.stagger > * {
+	animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.stagger > *:nth-child(1) { animation-delay: 0ms; }
+.stagger > *:nth-child(2) { animation-delay: 40ms; }
+.stagger > *:nth-child(3) { animation-delay: 80ms; }
+.stagger > *:nth-child(4) { animation-delay: 120ms; }
+.stagger > *:nth-child(5) { animation-delay: 160ms; }
+.stagger > *:nth-child(6) { animation-delay: 200ms; }
+.stagger > *:nth-child(7) { animation-delay: 240ms; }
+.stagger > *:nth-child(8) { animation-delay: 280ms; }
+.stagger > *:nth-child(n + 9) { animation-delay: 320ms; }
+
+.skeleton {
+	border-radius: 0.5rem;
+	background: linear-gradient(90deg, var(--color-ash-850) 25%, var(--color-ash-800) 50%, var(--color-ash-850) 75%);
+	background-size: 200% 100%;
+	animation: shimmer 1.4s linear infinite;
+}
+.glow-pulse { animation: pulse-glow 2.2s ease-in-out infinite; }
+.count-in { display: inline-block; animation: count-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.diff-flash { animation: diff-flash 1.6s ease-out; }
+
+.lift {
+	transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s, border-color 0.25s;
+}
+.lift:hover {
+	transform: translateY(-3px);
+	box-shadow: 0 12px 32px -12px var(--glow);
+	border-color: color-mix(in oklab, var(--accent) 45%, var(--color-ash-700));
+}
+
+/* A soft accent spotlight that follows the pointer (set --mx/--my from JS). */
+.spotlight {
+	background-image: radial-gradient(420px circle at var(--mx, 50%) var(--my, -20%), color-mix(in oklab, var(--accent) 10%, transparent), transparent 60%);
+}
+
+.text-gradient {
+	background: linear-gradient(100deg, var(--color-ember-300), var(--color-ember-500) 45%, var(--color-ash-100));
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+}
+
+@layer base {
+	html {
+		scrollbar-color: var(--color-ash-700) transparent;
+	}
+	:focus-visible {
+		outline: 2px solid var(--color-ember-500);
+		outline-offset: 2px;
+	}
+	::selection {
+		background: color-mix(in oklab, var(--color-ember-500) 40%, transparent);
+	}
+}
+
+/* Component classes as utilities (Tailwind v4: only utilities can be @apply'd). */
+@utility card {
+		@apply rounded-xl border border-ash-800 bg-ash-900/70 shadow-sm shadow-black/20;
+}
+
+@utility btn {
+		@apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+		@apply btn bg-ember-600 text-white shadow-md shadow-ember-900/30 hover:bg-ember-500 active:scale-[0.98];
+}
+
+@utility btn-secondary {
+		@apply btn border border-ash-700 bg-ash-800 text-ash-100 hover:border-ash-600 hover:bg-ash-700;
+}
+
+@utility btn-ghost {
+		@apply btn text-ash-300 hover:bg-ash-800 hover:text-ash-100;
+}
+
+@utility btn-danger {
+		@apply btn border border-red-900/60 bg-red-950/40 text-red-300 hover:bg-red-900/50;
+}
+
+@utility btn-sm {
+		@apply px-2.5 py-1.5 text-xs;
+}
+
+@utility input {
+		@apply w-full rounded-lg border border-ash-700 bg-ash-950 px-3 py-2 text-sm text-ash-100 placeholder:text-ash-500 focus:border-ember-600 focus:outline-none;
+}
+
+@utility label {
+		@apply mb-1.5 block text-xs font-medium tracking-wide text-ash-400 uppercase;
+}
+
+@utility chip {
+		@apply inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium;
+}
+
+@utility muted {
+		@apply text-ash-400;
+}

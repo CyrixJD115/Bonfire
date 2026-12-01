@@ -1,0 +1,14 @@
+{
+  "unit": "bonfire_ref/steam/",
+  "files": 2,
+  "fingerprint": "a4f16ebd08c9ca10",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false
+  },
+  "cases": 48,
+  "cases_hash": "7f9b098c225481b6",
+  "generated": 48,
+  "dropped": 0,
+  "inapplicable": 0
+}

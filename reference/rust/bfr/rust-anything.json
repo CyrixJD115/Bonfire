@@ -1,0 +1,495 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "bonfire_ref/bfr/",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "bfr",
+  "exports": [
+    {
+      "name": "supported_algorithms",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 168,
+      "params": [],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "normalize_level",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 172,
+      "params": [
+        {
+          "name": "algorithm",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "level",
+          "ts_type": "int | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "int",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "normalize_algorithm",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 179,
+      "params": [
+        {
+          "name": "algorithm",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "is_bfr2",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 193,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "decompress_bytes",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 269,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "pybytes",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "algorithm",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "pybytes",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sniff_algorithm",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 276,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "pybytes",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "iter_backup_files",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 306,
+      "params": [
+        {
+          "name": "source_dir",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "include",
+          "ts_type": "string[] | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        },
+        {
+          "name": "exclude",
+          "ts_type": "string[] | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        }
+      ],
+      "returns": "pypath[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "build_backup",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 331,
+      "params": [
+        {
+          "name": "source_dir",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "output_path",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "algorithm",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false,
+          "default": "DEFAULT_ALGORITHM",
+          "keyword_only": true
+        },
+        {
+          "name": "level",
+          "ts_type": "int | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "DEFAULT_LEVEL",
+          "keyword_only": true
+        },
+        {
+          "name": "source",
+          "ts_type": "dict | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None",
+          "keyword_only": true
+        },
+        {
+          "name": "owner",
+          "ts_type": "dict | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None",
+          "keyword_only": true
+        },
+        {
+          "name": "include",
+          "ts_type": "string[] | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None",
+          "keyword_only": true
+        },
+        {
+          "name": "exclude",
+          "ts_type": "string[] | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None",
+          "keyword_only": true
+        }
+      ],
+      "returns": "BackupMetadata",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "read_metadata",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 402,
+      "params": [
+        {
+          "name": "archive_path",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "BackupMetadata",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "read_metadata_or_none",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 437,
+      "params": [
+        {
+          "name": "archive_path",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "BackupMetadata | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "extract_backup",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 483,
+      "params": [
+        {
+          "name": "archive_path",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "output_dir",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "selected_paths",
+          "ts_type": "string[] | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "verify_archive",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 527,
+      "params": [
+        {
+          "name": "archive_path",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "expected_hash",
+          "ts_type": "string | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        },
+        {
+          "name": "deep",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "False"
+        }
+      ],
+      "returns": "VerifyResult",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "recompress_archive",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 607,
+      "params": [
+        {
+          "name": "archive_path",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "output_path",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "algorithm",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "level",
+          "ts_type": "int | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        },
+        {
+          "name": "source",
+          "ts_type": "dict | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        },
+        {
+          "name": "owner",
+          "ts_type": "dict | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        }
+      ],
+      "returns": "BackupMetadata",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "decompress_legacy_bytes",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 679,
+      "params": [
+        {
+          "name": "archive_path",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "pybytes",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "extract_legacy",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 696,
+      "params": [
+        {
+          "name": "archive_path",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "output_dir",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "list_backup_contents",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 737,
+      "params": [
+        {
+          "name": "archive_path",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "BackupMetadata",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "utc_now_iso",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 164,
+      "reason": "takes nothing and reads the clock or randomness (`datetime.now`): one recorded case is one moment"
+    },
+    {
+      "name": "compress_stream",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 209,
+      "reason": "takes Python file objects; its Rust twin is the private codec layer"
+    },
+    {
+      "name": "decompress_stream",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 241,
+      "reason": "takes Python file objects; its Rust twin is the private codec layer"
+    },
+    {
+      "name": "open_payload_tar",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 593,
+      "reason": "returns a live TemporaryDirectory handle; extraction and listing cover it"
+    },
+    {
+      "name": "FormatError",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 69,
+      "reason": "class: inherits from ValueError"
+    },
+    {
+      "name": "CodecUnavailable",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 73,
+      "reason": "class: inherits from RuntimeError"
+    },
+    {
+      "name": "FileEntry",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 87,
+      "reason": "class: `@classmethod` method `from_dict`, decorated with `@dataclass`, public class attribute `mtime`, public class attribute `path`, public class attribute `size`"
+    },
+    {
+      "name": "BackupMetadata",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 105,
+      "reason": "class: `@classmethod` method `from_dict`, `@property` method `compression_ratio`, decorated with `@dataclass`, public class attribute `algorithm`, public class attribute `archive_name`, public class attribute `compressed_size`, public class attribute `content_hash`, public class attribute `created_at`, public class attribute `file_count`, public class attribute `files`, public class attribute `level`, public class attribute `original_size`, public class attribute `owner`, public class attribute `source`, public class attribute `version`"
+    },
+    {
+      "name": "VerifyResult",
+      "file": "bonfire_ref/bfr/backup_format.py",
+      "line": 518,
+      "reason": "class: decorated with `@dataclass`, public class attribute `content_hash`, public class attribute `content_ok`, public class attribute `file_hash`, public class attribute `message`, public class attribute `ok`, public class attribute `payload_hash`"
+    }
+  ],
+  "end_state": "replace"
+}

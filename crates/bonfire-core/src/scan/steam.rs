@@ -1,0 +1,148 @@
+//! Steam: every root (native, Flatpak, Snap, Windows registry), every library folder
+//! (gated `steam` port), installed apps, Proton prefixes and the Steam Cloud mirror
+//! (`userdata/<user>/<appid>/remote`).
+
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+
+use super::{Found, existing_dirs};
+use crate::config::Scan as ScanConfig;
+use crate::model::{Detected, Launcher, Origin, SaveCandidate};
+use crate::paths::{flatpak_home, home};
+
+/// Steam's own tools and runtimes are not games.
+const TOOL_IDS: [u64; 12] =
+    [228980, 1070560, 1391110, 1628350, 1493710, 1826330, 2180100, 2348590, 1580130, 1887720, 961940, 1420170];
+const TOOL_PREFIXES: [&str; 4] = ["Steam Linux Runtime", "Proton", "Steamworks Common Redistributables", "SteamVR"];
+
+pub fn roots(cfg: &ScanConfig) -> Vec<PathBuf> {
+    let h = home();
+    let mut c: Vec<PathBuf> = vec![
+        h.join(".steam/steam"),
+        h.join(".local/share/Steam"),
+        h.join(".steam/root"),
+        flatpak_home("com.valvesoftware.Steam").join(".local/share/Steam"),
+        flatpak_home("com.valvesoftware.Steam").join(".steam/steam"),
+        h.join("snap/steam/common/.local/share/Steam"),
+        h.join("snap/steam/common/.steam/steam"),
+        h.join("Library/Application Support/Steam"),
+        PathBuf::from("C:/Program Files (x86)/Steam"),
+        PathBuf::from("C:/Program Files/Steam"),
+    ];
+    #[cfg(windows)]
+    c.extend(windows_registry_root());
+    c.extend(cfg.extra_steam_roots.iter().map(|r| crate::util::expand_tilde(Path::new(r))));
+    existing_dirs(c).into_iter().filter(|r| r.join("steamapps").is_dir()).collect()
+}
+
+#[cfg(windows)]
+fn windows_registry_root() -> Option<PathBuf> {
+    let out = std::process::Command::new("reg")
+        .args(["query", r"HKCU\Software\Valve\Steam", "/v", "SteamPath"])
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    text.lines()
+        .find(|l| l.contains("SteamPath"))
+        .and_then(|l| l.split("REG_SZ").nth(1))
+        .map(|p| PathBuf::from(p.trim()))
+}
+
+/// `"installdir"` from an app manifest (the ported parser uses the display name; ADR-012).
+fn acf_value(text: &str, key: &str) -> Option<String> {
+    let needle = format!("\"{key}\"");
+    text.lines().rev().find_map(|l| {
+        let l = l.trim();
+        if !l.to_ascii_lowercase().starts_with(&needle.to_ascii_lowercase()) {
+            return None;
+        }
+        let rest = l[needle.len()..].trim();
+        rest.strip_prefix('"').and_then(|r| r.strip_suffix('"')).map(str::to_string)
+    })
+}
+
+pub fn scan(cfg: &ScanConfig) -> Found {
+    let mut found = Found::new(Launcher::Steam, true);
+    let roots = roots(cfg);
+    // Every library folder of every root; compatdata may live in any of them.
+    let mut libraries: Vec<PathBuf> = Vec::new();
+    for root in &roots {
+        found.root(root);
+        let libs = steam::port::get_library_folders(root.clone()).unwrap_or_else(|_| vec![root.clone()]);
+        for lib in std::iter::once(root.clone()).chain(libs) {
+            let lib = lib.canonicalize().unwrap_or(lib);
+            if !libraries.contains(&lib) {
+                libraries.push(lib);
+            }
+        }
+    }
+    // Steam's local app database: its Auto-Cloud rules say where each game keeps its saves.
+    let appinfo =
+        roots.iter().find_map(|r| crate::steamdb::read_appinfo(&r.join("appcache/appinfo.vdf"))).unwrap_or_default();
+    let mut seen: HashSet<u64> = HashSet::new();
+    for lib in &libraries {
+        let Ok(apps) = steam::port::get_installed_games(lib.clone()) else { continue };
+        for app in apps {
+            let Some(appid) = app.get("steam_app_id").and_then(|v| v.as_str()).and_then(|s| s.parse::<u64>().ok())
+            else {
+                continue;
+            };
+            let name = app.get("name").and_then(|v| v.as_str()).unwrap_or_default().to_string();
+            if TOOL_IDS.contains(&appid) || TOOL_PREFIXES.iter().any(|p| name.starts_with(p)) || !seen.insert(appid) {
+                continue;
+            }
+            let acf =
+                std::fs::read_to_string(lib.join(format!("steamapps/appmanifest_{appid}.acf"))).unwrap_or_default();
+            let installdir = acf_value(&acf, "installdir").unwrap_or_else(|| name.clone());
+            let install = lib.join("steamapps/common").join(&installdir);
+            let prefix = libraries
+                .iter()
+                .map(|l| l.join(format!("steamapps/compatdata/{appid}/pfx")))
+                .find(|p| p.join("drive_c").is_dir());
+            let mut saves = Vec::new();
+            for root in &roots {
+                let Ok(users) = std::fs::read_dir(root.join("userdata")) else { continue };
+                for u in users.filter_map(Result::ok) {
+                    let remote = u.path().join(appid.to_string()).join("remote");
+                    if remote.is_dir() {
+                        saves.push(SaveCandidate {
+                            path: remote,
+                            origin: Origin::SteamCloud,
+                            tags: vec!["save".into()],
+                        });
+                    }
+                }
+            }
+            if let Some(info) = appinfo.get(&appid) {
+                for c in crate::steamdb::autocloud_candidates(info, Some(&install), prefix.as_deref()) {
+                    super::add_candidate(&mut saves, c);
+                }
+            }
+            found.games.push(Detected {
+                key: format!("steam:{appid}"),
+                title: if name.is_empty() { format!("Steam app {appid}") } else { name },
+                launcher: Some(Launcher::Steam),
+                store_id: appid.to_string(),
+                steam_app_id: Some(appid),
+                platform: if prefix.is_some() { "windows".into() } else { crate::util::os_name().into() },
+                install_dir: Some(install),
+                wine_prefix: prefix,
+                saves,
+                roots: std::iter::once(lib.clone()).chain(roots.iter().filter(|r| *r != lib).cloned()).collect(),
+                ..Detected::default()
+            });
+        }
+    }
+    found
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_installdir() {
+        let acf = "\"AppState\"\n{\n\t\"appid\"\t\t\"374320\"\n\t\"name\"\t\t\"DARK SOULS™ III\"\n\t\"installdir\"\t\t\"DARK SOULS III\"\n}";
+        assert_eq!(acf_value(acf, "installdir").as_deref(), Some("DARK SOULS III"));
+    }
+}

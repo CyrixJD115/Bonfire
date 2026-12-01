@@ -1,0 +1,14 @@
+{
+  "unit": "bonfire_ref/pathres/",
+  "files": 2,
+  "fingerprint": "2ed43b20b3a937ef",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false
+  },
+  "cases": 2848,
+  "cases_hash": "547c9e151e5c33e2",
+  "generated": 2848,
+  "dropped": 0,
+  "inapplicable": 0
+}

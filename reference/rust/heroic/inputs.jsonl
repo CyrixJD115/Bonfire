@@ -1,0 +1,19 @@
+{"fn": "heroic_scan_configs", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/heroic_full"}]}
+{"fn": "heroic_resolve_save_targets", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/heroic_full"}]}
+{"fn": "heroic_scan", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/heroic_full"}]}
+{"fn": "heroic_scan_configs", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/heroic_emptycfg"}]}
+{"fn": "heroic_resolve_save_targets", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/heroic_emptycfg"}]}
+{"fn": "heroic_scan", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/heroic_emptycfg"}]}
+{"fn": "heroic_scan_configs", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/heroic_nocfg"}]}
+{"fn": "heroic_resolve_save_targets", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/heroic_nocfg"}]}
+{"fn": "heroic_scan", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/heroic_nocfg"}]}
+{"fn": "heroic_scan_configs", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/heroic_filecfg"}]}
+{"fn": "heroic_resolve_save_targets", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/heroic_filecfg"}]}
+{"fn": "heroic_scan", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/heroic_filecfg"}]}
+{"fn": "heroic_scan_configs", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/heroic_nocache"}]}
+{"fn": "heroic_resolve_save_targets", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/heroic_nocache"}]}
+{"fn": "heroic_scan", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/heroic_nocache"}]}
+{"fn": "heroic_scan_configs", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/missing"}]}
+{"fn": "heroic_resolve_save_targets", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/missing"}]}
+{"fn": "heroic_scan", "args": [{"$path": "/home/cyrixjd115/Dev/Dev/Coding_Projects/Bonfire/Bonfire_src/reference/rust/heroic/fixtures/tree/missing"}]}
+{"fn": "detect_heroic_config_dir", "args": []}

@@ -1,0 +1,19 @@
+[package]
+name = "bonfire-bfr"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Gated Rust port of old_py backup_format.py (source of truth: reference/rust/bfr/src/port.rs)"
+
+[lib]
+name = "bfr"
+path = "src/lib.rs"
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+sha2 = "0.11"
+zstd = "0.14"
+brotli = "9.1"
+flate2 = "1.1"
+tempfile = "3"
+unicode-general-category = "1.1"

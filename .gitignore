@@ -1,0 +1,12 @@
+/target
+**/target/
+ui/node_modules/
+ui/.svelte-kit/
+ui/build/
+app/src-tauri/gen/
+reference/.venv/
+reference/**/__pycache__/
+reference/rust/*/python/*/_native*.so
+reference/rust/bfr/fixtures/tree/
+reference/rust/*/fixtures/tree/
+.dev-home/

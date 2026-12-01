@@ -1,0 +1,56 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "bonfire_ref/steam/",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "steam",
+  "exports": [
+    {
+      "name": "get_library_folders",
+      "file": "bonfire_ref/steam/steam_library.py",
+      "line": 82,
+      "params": [
+        {
+          "name": "steam_root",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "pypath[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "get_installed_games",
+      "file": "bonfire_ref/steam/steam_library.py",
+      "line": 108,
+      "params": [
+        {
+          "name": "steam_root_or_lib",
+          "ts_type": "pypath",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "dict[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "find_steam_roots",
+      "file": "bonfire_ref/steam/steam_library.py",
+      "line": 47,
+      "reason": "reads the environment (`Path.home`): the recording would hold this machine's value"
+    }
+  ],
+  "end_state": "replace"
+}

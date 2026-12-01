@@ -1,0 +1,46 @@
+[package]
+name = "bonfire-core"
+description = "Bonfire engine: save discovery, BFR2 backups, restore, watch, hub sync"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bfr = { package = "bonfire-bfr", path = "../ported/bfr" }
+pathres = { package = "bonfire-pathres", path = "../ported/pathres" }
+steam = { package = "bonfire-steam", path = "../ported/steam" }
+heroic = { package = "bonfire-heroic", path = "../ported/heroic" }
+sgdb_match = { package = "bonfire-sgdb-match", path = "../ported/sgdb-match" }
+anyhow = "1.0.105"
+thiserror = "2.0.21"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["preserve_order"] }
+toml = "1.2.3"
+tokio = { version = "1.54.1", features = ["full"] }
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json", "stream", "gzip", "query", "http2"] }
+notify = "9.0.0"
+sysinfo = "0.40.5"
+tracing = "0.1.44"
+directories = "6.0.0"
+glob = "0.3.4"
+walkdir = "2.5.1"
+uuid = { version = "1.29.3", features = ["v4"] }
+serde_yaml_ng = "0.10.0"
+time = { version = "0.3.55", features = ["formatting", "parsing", "macros"] }
+sha2 = "0.11.3"
+hex = "0.4.3"
+rand = "0.10.4"
+argon2 = "0.6.0"
+tempfile = "3.27.0"
+futures-util = "0.3.34"
+tokio-util = { version = "0.7.20", features = ["io"] }
+indexmap = { version = "2.14.2", features = ["serde"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"
+tokio = { version = "1.54.1", features = ["full"] }

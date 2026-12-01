@@ -1,0 +1,114 @@
+{"fn": "normalize_separators", "args": ["C:\\\\\\Users\\\\John"]}
+{"fn": "normalize_separators", "args": ["AppData/Local/"]}
+{"fn": "normalize_separators", "args": ["  \"AppData/Local\"  "]}
+{"fn": "normalize_separators", "args": ["/"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__APPDATA__F0/prefixes/game"}, "%APPDATA%/FakeGame"]}
+{"fn": "normalize_separators", "args": ["%APPDATA%/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__LOCALAPPDA0/prefixes/game"}, "%LOCALAPPDATA%/FakeGame"]}
+{"fn": "normalize_separators", "args": ["%LOCALAPPDATA%/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__LOCALLOW__0/prefixes/game"}, "%LOCALLOW%/FakeGame"]}
+{"fn": "normalize_separators", "args": ["%LOCALLOW%/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__USERPROFIL0/prefixes/game"}, "%USERPROFILE%/Documents/FakeGame"]}
+{"fn": "normalize_separators", "args": ["%USERPROFILE%/Documents/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__DOCUMENTS_0/prefixes/game"}, "%DOCUMENTS%/FakeGame"]}
+{"fn": "normalize_separators", "args": ["%DOCUMENTS%/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__SAVEDGAMES0/prefixes/game"}, "%SAVEDGAMES%/FakeGame"]}
+{"fn": "normalize_separators", "args": ["%SAVEDGAMES%/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__PUBLIC__Fa0/prefixes/game"}, "%PUBLIC%/FakeGame"]}
+{"fn": "normalize_separators", "args": ["%PUBLIC%/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__PROGRAMDAT0/prefixes/game"}, "%PROGRAMDATA%/FakeGame"]}
+{"fn": "normalize_separators", "args": ["%PROGRAMDATA%/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__AppData__F1/prefixes/game"}, "{AppData}/FakeGame"]}
+{"fn": "normalize_separators", "args": ["{AppData}/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__localappda1/prefixes/game"}, "{localappdata}/FakeGame"]}
+{"fn": "normalize_separators", "args": ["{localappdata}/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__LocalLow__1/prefixes/game"}, "{LocalLow}/FakeGame"]}
+{"fn": "normalize_separators", "args": ["{LocalLow}/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__UserProfil1/prefixes/game"}, "{UserProfile}/Documents/FakeGame"]}
+{"fn": "normalize_separators", "args": ["{UserProfile}/Documents/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__winAppData0/prefixes/game"}, "<winAppData>/FakeGame"]}
+{"fn": "normalize_separators", "args": ["<winAppData>/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__winLocalAp0/prefixes/game"}, "<winLocalAppData>/FakeGame"]}
+{"fn": "normalize_separators", "args": ["<winLocalAppData>/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__winLocalLo0/prefixes/game"}, "<winLocalLow>/FakeGame"]}
+{"fn": "normalize_separators", "args": ["<winLocalLow>/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__home__Docu0/prefixes/game"}, "<home>/Documents/FakeGame"]}
+{"fn": "normalize_separators", "args": ["<home>/Documents/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__winDocumen0/prefixes/game"}, "<winDocuments>/FakeGame"]}
+{"fn": "normalize_separators", "args": ["<winDocuments>/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__winSavedGa0/prefixes/game"}, "<winSavedGames>/FakeGame"]}
+{"fn": "normalize_separators", "args": ["<winSavedGames>/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__AppData__L0/prefixes/game"}, "{AppData}/LocalLow/FakeStudio/FakeGame"]}
+{"fn": "normalize_separators", "args": ["{AppData}/LocalLow/FakeStudio/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__AppData__L1/prefixes/game"}, "{AppData}/Local/FakeGame"]}
+{"fn": "normalize_separators", "args": ["{AppData}/Local/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__AppData__R0/prefixes/game"}, "{AppData}/Roaming/FakeGame"]}
+{"fn": "normalize_separators", "args": ["{AppData}/Roaming/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__APPDATA__R1/prefixes/game"}, "%APPDATA%/Roaming/FakeGame"]}
+{"fn": "normalize_separators", "args": ["%APPDATA%/Roaming/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors__LOCALAPPDA2/prefixes/game"}, "%LOCALAPPDATA%/LocalLow/FakeGame"]}
+{"fn": "normalize_separators", "args": ["%LOCALAPPDATA%/LocalLow/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors_AppData_Loc0/prefixes/game"}, "AppData/LocalLow/FakeStudio/FakeGame"]}
+{"fn": "normalize_separators", "args": ["AppData/LocalLow/FakeStudio/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors_appdata_loc1/prefixes/game"}, "appdata/local/FakeGame"]}
+{"fn": "normalize_separators", "args": ["appdata/local/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors_appdata_Fak0/prefixes/game"}, "appdata/FakeGame"]}
+{"fn": "normalize_separators", "args": ["appdata/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors_Documents_F0/prefixes/game"}, "Documents/FakeGame"]}
+{"fn": "normalize_separators", "args": ["Documents/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors_Saved_Games0/prefixes/game"}, "Saved Games/FakeGame"]}
+{"fn": "normalize_separators", "args": ["Saved Games/FakeGame"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_token_anchors_My_Bare_Suf0/prefixes/game"}, "My Bare Suffix/Save"]}
+{"fn": "normalize_separators", "args": ["My Bare Suffix/Save"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_backslash_style_input0/prefixes/game"}, "%LOCALAPPDATA%\\FakeGame\\Saves"]}
+{"fn": "normalize_separators", "args": ["%LOCALAPPDATA%\\FakeGame\\Saves"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_drive_letter_absolute_rea0/prefixes/game"}, "C:\\Users\\John\\AppData\\LocalLow\\Game"]}
+{"fn": "normalize_separators", "args": ["C:\\Users\\John\\AppData\\LocalLow\\Game"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_drive_letter_keeps_existi0/p"}, "C:\\Users\\John\\AppData\\LocalLow\\Game"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_users_prefix_without_driv0/prefixes/game"}, "Users/steamuser/Documents/Foo"]}
+{"fn": "normalize_separators", "args": ["Users/steamuser/Documents/Foo"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_users_public_routes_to_pu0/prefixes/game"}, "C:/Users/Public/Documents/Foo"]}
+{"fn": "normalize_separators", "args": ["C:/Users/Public/Documents/Foo"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_rooted_leading_slash_maps0/prefixes/game"}, "\\Program Files\\Game"]}
+{"fn": "normalize_separators", "args": ["\\Program Files\\Game"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_tilde_input_is_host_path0/prefix"}, "~/saves"]}
+{"fn": "normalize_separators", "args": ["~/saves"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_output_is_absolute_and_no0/prefixes/game"}, "%APPDATA%/Game/../Game2"]}
+{"fn": "normalize_separators", "args": ["%APPDATA%/Game/../Game2"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_store_user_token_substitu0/prefixes/game"}, "<winAppData>/Shared/<storeUserId>/save.dat"]}
+{"fn": "normalize_separators", "args": ["<winAppData>/Shared/<storeUserId>/save.dat"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_empty_input_returns_drive0/prefixes/game"}, ""]}
+{"fn": "normalize_separators", "args": [""]}
+{"fn": "resolve_wine_save_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_resolve_wine_save_path_is0/prefixes/game"}, "%APPDATA%/G"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_resolve_wine_save_path_is0/prefixes/game"}, "%APPDATA%/G"]}
+{"fn": "normalize_separators", "args": ["%APPDATA%/G"]}
+{"fn": "normalize_separators", "args": ["C:/Users/gamer/AppData/Roaming"]}
+{"fn": "normalize_separators", "args": ["C:/Users/gamer/AppData/Local"]}
+{"fn": "normalize_separators", "args": ["C:/Users/gamer/AppData/LocalLow"]}
+{"fn": "normalize_separators", "args": ["C:/Users/gamer"]}
+{"fn": "normalize_separators", "args": ["C:/Users/gamer/Documents"]}
+{"fn": "normalize_separators", "args": ["C:/Users/gamer/Saved Games"]}
+{"fn": "normalize_separators", "args": ["C:/ProgramData"]}
+{"fn": "normalize_separators", "args": ["C:/Users/Public"]}
+{"fn": "normalize_separators", "args": ["AppData/LocalLow/FakeStudio/Game"]}
+{"fn": "normalize_separators", "args": ["MyGame/Saves"]}
+{"fn": "normalize_separators", "args": ["C:\\Users\\gamer\\AppData\\Roaming\\FakeGame"]}
+{"fn": "normalize_separators", "args": ["C:/Users/gamer/AppData/Roaming/FakeGame"]}
+{"fn": "normalize_separators", "args": ["%{FDD39AD0-238F-46AF-ADB4-6C85480369C7}%/FakeGame"]}
+{"fn": "normalize_separators", "args": ["%APPDATA%/X"]}
+{"fn": "normalize_separators", "args": ["C:/Users/real/AppData/Roaming"]}
+{"fn": "normalize_separators", "args": ["D:/Users/solo/AppData/Roaming"]}
+{"fn": "resolve_save_path", "args": ["%APPDATA%/FakeGame", {"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_linux_host_routes_into_wi0/prefixes/game"}]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_linux_host_routes_into_wi0/prefixes/game"}, "%APPDATA%/FakeGame"]}
+{"fn": "resolve_save_path", "args": ["%APPDATA%/Missing", {"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_missing_dir_reported_not_0/prefixes/game"}]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_missing_dir_reported_not_0/prefixes/game"}, "%APPDATA%/Missing"]}
+{"fn": "normalize_separators", "args": ["%APPDATA%/Missing"]}
+{"fn": "resolve_save_path", "args": ["%APPDATA%/Game"]}
+{"fn": "resolve_epic_save_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_epic_tokens_resolved0/prefixes/game"}, "{AppData}/LocalLow/Studio/Game"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_epic_tokens_resolved0/prefixes/game"}, "{AppData}/LocalLow/Studio/Game"]}
+{"fn": "normalize_separators", "args": ["{AppData}/LocalLow/Studio/Game"]}
+{"fn": "resolve_epic_save_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_user_profile_token_maps_t0/prefixes/game"}, "{UserProfile}/Saved Games/Game"]}
+{"fn": "resolve_wine_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_user_profile_token_maps_t0/prefixes/game"}, "{UserProfile}/Saved Games/Game"]}
+{"fn": "normalize_separators", "args": ["{UserProfile}/Saved Games/Game"]}
+{"fn": "resolve_epic_save_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_empty_returns_none0/prefixes/game"}, ""]}
+{"fn": "resolve_epic_save_path", "args": [{"$path": "/tmp/pytest-of-cyrixjd115/pytest-46/test_empty_returns_none0/prefixes/game"}, null]}

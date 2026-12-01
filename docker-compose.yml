@@ -1,0 +1,13 @@
+# Bonfire as a hub for your other devices (NAS / home server).
+# First start prints a setup code in the log: open http://<host>:21465 and enter it.
+services:
+  bonfire:
+    build: .
+    image: bonfire:latest
+    restart: unless-stopped
+    ports:
+      - "21465:21465"
+    volumes:
+      - bonfire-data:/data
+volumes:
+  bonfire-data:
