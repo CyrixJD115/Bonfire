@@ -441,6 +441,9 @@ mod tests {
         assert_eq!(v.pointer("/root/apps/620/playtime").and_then(Value::as_str), Some("125"));
     }
 
+    // Wine/Proton prefixes exist only on Linux and macOS; the gated `pathres` port resolves
+    // their paths with POSIX rules (as the original did), so this case cannot occur on Windows.
+    #[cfg(unix)]
     #[test]
     fn autocloud_in_prefix() {
         let t = tempfile::tempdir().unwrap();

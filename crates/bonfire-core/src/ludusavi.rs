@@ -622,6 +622,9 @@ Some Alias:
         assert_eq!(m.by_install_dir("dark souls iii").unwrap().name, "DARK SOULS III");
     }
 
+    // Wine/Proton prefixes exist only on Linux and macOS; the gated `pathres` port resolves
+    // their paths with POSIX rules (as the original did), so this case cannot occur on Windows.
+    #[cfg(unix)]
     #[test]
     fn resolves_inside_a_prefix_case_insensitively() {
         let t = tempfile::tempdir().unwrap();
