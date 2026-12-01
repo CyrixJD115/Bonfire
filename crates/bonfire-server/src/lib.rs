@@ -2,6 +2,7 @@
 //! devices, and the embedded Svelte UI. Used by `bonfire serve`, the desktop app and Docker.
 
 mod api;
+mod api_v3;
 mod auth;
 pub mod error;
 mod hub;
@@ -25,7 +26,7 @@ pub struct AppState {
 /// Build the router (API + WebSocket + hub + UI).
 pub fn router(state: AppState) -> Router {
     Router::new()
-        .nest("/api/v1", api::routes().merge(hub::routes()))
+        .nest("/api/v1", api::routes().merge(api_v3::routes()).merge(hub::routes()))
         .fallback(ui::serve)
         .layer(tower_http::compression::CompressionLayer::new())
         .layer(tower_http::set_header::SetResponseHeaderLayer::if_not_present(

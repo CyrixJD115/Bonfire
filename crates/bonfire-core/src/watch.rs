@@ -25,7 +25,17 @@ pub fn start(engine: Arc<Bonfire>) {
     tokio::spawn(process_loop(engine.clone()));
     tokio::spawn(schedule_loop(engine.clone()));
     tokio::spawn(maintenance_loop(engine.clone()));
-    tokio::spawn(hub_loop(engine));
+    tokio::spawn(sync_loop(engine.clone()));
+    tokio::spawn(command_loop(engine.clone()));
+    tokio::spawn(peer_loop(engine.clone()));
+    tokio::spawn(hub_loop(engine.clone()));
+    tokio::spawn(async move {
+        // Games set to "back up on startup", once the first scan had a moment.
+        tokio::time::sleep(Duration::from_secs(20)).await;
+        if !paused(&engine) {
+            engine.startup_backups().await;
+        }
+    });
 }
 
 fn paused(engine: &Bonfire) -> bool {
@@ -216,17 +226,87 @@ async fn process_loop(engine: Arc<Bonfire>) {
     }
 }
 
+/// The global interval (for games without their own), and each game's own interval.
 async fn schedule_loop(engine: Arc<Bonfire>) {
     let mut last = Instant::now();
+    let mut own: HashMap<i64, Instant> = HashMap::new();
     let mut tick = tokio::time::interval(Duration::from_secs(60));
     loop {
         tick.tick().await;
-        let minutes = engine.config().backup.interval_minutes;
-        if minutes == 0 || paused(&engine) || last.elapsed() < Duration::from_secs(minutes * 60) {
+        if paused(&engine) {
             continue;
         }
-        last = Instant::now();
-        let _ = engine.backup_all("schedule").await;
+        let games = engine.games().unwrap_or_default();
+        let minutes = engine.config().backup.interval_minutes;
+        if minutes > 0 && last.elapsed() >= Duration::from_secs(minutes * 60) {
+            last = Instant::now();
+            let mut created = 0;
+            for g in games.iter().filter(|g| g.schedule_minutes.is_none() && g.tracked && !g.hidden && g.save_count > 0)
+            {
+                if engine.hold_reason(g.id, "schedule").is_none()
+                    && let Ok(o) = engine.backup_game(g.id, "schedule", false).await
+                {
+                    created += usize::from(o.status == "created");
+                }
+            }
+            if created > 0 {
+                engine.log(
+                    "info",
+                    "backup",
+                    None,
+                    &format!("Scheduled backup: {created} games had changes"),
+                    json!({}),
+                );
+            }
+        }
+        for g in games.iter().filter(|g| g.tracked && g.save_count > 0) {
+            let Some(m) = g.schedule_minutes.filter(|m| *m > 0) else { continue };
+            let since = own.entry(g.id).or_insert_with(Instant::now);
+            if since.elapsed() >= Duration::from_secs(m as u64 * 60) && engine.hold_reason(g.id, "schedule").is_none() {
+                *since = Instant::now();
+                let _ = engine.backup_game(g.id, "schedule", false).await;
+            }
+        }
+    }
+}
+
+/// Compare with the person's other devices (newer saves, conflicts).
+async fn sync_loop(engine: Arc<Bonfire>) {
+    tokio::time::sleep(Duration::from_secs(30)).await;
+    loop {
+        if crate::sync::active(&engine)
+            && let Err(e) = crate::sync::check(&engine).await
+        {
+            tracing::debug!("sync check: {e}");
+        }
+        let minutes = engine.config().sync.check_minutes.max(1);
+        tokio::time::sleep(Duration::from_secs(minutes * 60)).await;
+    }
+}
+
+/// Requests from the hub's web UI for this device ("restore to my device").
+async fn command_loop(engine: Arc<Bonfire>) {
+    let mut tick = tokio::time::interval(Duration::from_secs(60));
+    loop {
+        tick.tick().await;
+        let c = engine.config();
+        if c.hub.url.is_empty() || c.hub.token.is_empty() {
+            continue;
+        }
+        if let Err(e) = crate::hub::run_commands(&engine).await {
+            tracing::debug!("hub commands: {e}");
+        }
+    }
+}
+
+/// Hub-to-hub replication on each peer's interval.
+async fn peer_loop(engine: Arc<Bonfire>) {
+    let mut tick = tokio::time::interval(Duration::from_secs(120));
+    loop {
+        tick.tick().await;
+        if !paused(&engine) {
+            crate::replicate::sync_due(&engine).await;
+        }
     }
 }
 

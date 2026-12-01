@@ -49,7 +49,7 @@ pub fn routes() -> Router<AppState> {
         .route("/games/{id}/backup", post(backup_game))
         .route("/games/{id}/locations", post(add_location))
         .route("/games/{id}/locations/{loc}", patch(toggle_location).delete(delete_location))
-        .route("/games/{id}/art/{kind}", get(art))
+        .route("/games/{id}/art/{kind}", get(art).post(crate::api_v3::art_choose).put(crate::api_v3::art_upload))
         .route("/games/{id}/art/refresh", post(refresh_art))
         .route("/games/{id}/hub", get(game_hub_backups))
         .route("/games/{id}/changes", get(game_changes))
@@ -279,6 +279,12 @@ async fn ws_loop(st: AppState, me: Me, mut socket: WebSocket) {
                     // Each user sees their own activity (admins also see system events).
                     if let bonfire_core::events::Live::Event(ev) = &live
                         && !(ev.user_id == Some(me.id) || (me.admin && ev.user_id.is_none()))
+                    {
+                        continue;
+                    }
+                    // About this machine's own library: its owner only.
+                    if matches!(live, bonfire_core::events::Live::NewGames { .. } | bonfire_core::events::Live::Sync { .. })
+                        && me.id != st.engine.owner
                     {
                         continue;
                     }
@@ -625,6 +631,8 @@ fn redacted(c: &Config) -> Value {
     v["art"]["steamgriddb_key_set"] = json!(!c.art.steamgriddb_key.is_empty());
     v["notify"]["token"] = json!(null);
     v["notify"]["token_set"] = json!(!c.notify.token.is_empty());
+    v["hub"]["e2e_key"] = json!(null);
+    v["hub"]["e2e_enabled"] = json!(!c.hub.e2e_key.is_empty());
     v
 }
 
@@ -643,6 +651,14 @@ async fn put_settings(State(st): State<AppState>, _a: Admin, Json(mut v): Json<V
     }
     if v.get("notify").is_some() && v.pointer("/notify/token").is_none_or(Value::is_null) {
         v["notify"]["token"] = json!(old.notify.token);
+    }
+    // The end-to-end key is only set through /hub/e2e (from a passphrase).
+    if v.get("hub").is_some() {
+        v["hub"]["e2e_key"] = json!(old.hub.e2e_key);
+        if let Some(m) = v["hub"].as_object_mut() {
+            m.remove("e2e_enabled");
+            m.remove("token_set");
+        }
     }
     let new: Config = serde_json::from_value(v).map_err(|e| ApiError::bad_request(format!("invalid settings: {e}")))?;
     let saved = st.engine.set_config(new)?;
@@ -800,7 +816,7 @@ async fn browse(_a: Admin, Query(q): Query<BrowseQ>) -> ApiResult<Json<Value>> {
 // ---- ownership helpers -------------------------------------------------------------
 
 /// A game the caller may see (other users' ids answer "not found").
-fn own_game(st: &AppState, me: &Me, id: i64) -> ApiResult<Game> {
+pub(crate) fn own_game(st: &AppState, me: &Me, id: i64) -> ApiResult<Game> {
     let g = st.engine.game(id)?;
     if !me.can(g.user_id) {
         return Err(ApiError::new(StatusCode::NOT_FOUND, format!("not found: game {id}")));
@@ -808,7 +824,7 @@ fn own_game(st: &AppState, me: &Me, id: i64) -> ApiResult<Game> {
     Ok(g)
 }
 
-fn own_backup(st: &AppState, me: &Me, id: i64) -> ApiResult<Backup> {
+pub(crate) fn own_backup(st: &AppState, me: &Me, id: i64) -> ApiResult<Backup> {
     let b = st.engine.db.backup(id)?;
     if !me.can(b.user_id) {
         return Err(ApiError::new(StatusCode::NOT_FOUND, format!("not found: backup {id}")));

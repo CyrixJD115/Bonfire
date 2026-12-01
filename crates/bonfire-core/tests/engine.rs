@@ -133,7 +133,7 @@ async fn database_snapshot_and_integrity() {
     assert_eq!(engine.db.integrity_check().unwrap(), "ok");
     let p = bonfire_core::watch::db_snapshot(&engine, 3).unwrap().expect("a snapshot today");
     let copy = bonfire_core::store::Db::open(&p).unwrap();
-    assert_eq!(copy.meta("schema_version").unwrap().as_deref(), Some("2"));
+    assert_eq!(copy.meta("schema_version").unwrap().as_deref(), Some("3"));
     // Once a day.
     assert!(bonfire_core::watch::db_snapshot(&engine, 3).unwrap().is_none());
 }

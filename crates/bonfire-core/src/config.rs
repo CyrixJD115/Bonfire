@@ -20,6 +20,9 @@ pub struct Config {
     pub art: Art,
     pub notify: Notify,
     pub maintenance: Maintenance,
+    pub sync: Sync,
+    pub reminders: Reminders,
+    pub desktop: Desktop,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -141,6 +144,12 @@ pub struct Scan {
     pub extra_heroic_roots: Vec<String>,
     /// Extra Wine prefixes to look for Windows saves in (matched by Ludusavi title).
     pub extra_wine_prefixes: Vec<String>,
+    /// One game per title for emulators that keep every game's saves in one folder
+    /// (RetroArch, Dolphin, PPSSPP, RPCS3) instead of one source per emulator.
+    pub split_emulator_saves: bool,
+    /// Back up Windows registry keys (Ludusavi `registry` rules) — inside Wine/Proton
+    /// prefixes, and the real registry on Windows.
+    pub registry: bool,
 }
 
 impl Default for Scan {
@@ -161,11 +170,13 @@ impl Default for Scan {
             extra_steam_roots: Vec::new(),
             extra_heroic_roots: Vec::new(),
             extra_wine_prefixes: Vec::new(),
+            split_emulator_saves: true,
+            registry: true,
         }
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Hub {
     /// Hub base URL (`http://nas.local:21465`); empty = no hub.
@@ -176,6 +187,91 @@ pub struct Hub {
     pub upload: bool,
     /// This device's id on the hub.
     pub device_id: String,
+    /// End-to-end encryption key (hex, derived from the user's passphrase): uploads are
+    /// encrypted before they leave this device; the hub never sees the key. Empty = off.
+    pub e2e_key: String,
+    /// Let the hub's web UI ask this device to restore a backup ("restore to my device").
+    pub accept_remote_restore: bool,
+}
+
+impl Default for Hub {
+    fn default() -> Self {
+        Hub {
+            url: String::new(),
+            token: String::new(),
+            upload: false,
+            device_id: String::new(),
+            e2e_key: String::new(),
+            accept_remote_restore: true,
+        }
+    }
+}
+
+/// Keeping several devices of one person in step (through a hub).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Sync {
+    /// Look for newer saves from your other devices and for conflicts.
+    pub enabled: bool,
+    /// Restore a newer save from another device automatically when this device has no
+    /// changes of its own (a safety backup is taken first). Off: you are asked.
+    pub auto_pull: bool,
+    /// How often to compare with the hub (minutes).
+    pub check_minutes: u64,
+}
+
+impl Default for Sync {
+    fn default() -> Self {
+        Sync { enabled: true, auto_pull: false, check_minutes: 5 }
+    }
+}
+
+/// Reminders about saves that are not protected.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Reminders {
+    pub enabled: bool,
+    /// Saves changed this many hours ago and still not backed up.
+    pub changed_hours: u64,
+    /// A tracked game with saves that has never been backed up, found this many hours ago.
+    pub unprotected_hours: u64,
+    /// No backup of a played game for this many days.
+    pub stale_days: u64,
+}
+
+impl Default for Reminders {
+    fn default() -> Self {
+        Reminders { enabled: true, changed_hours: 24, unprotected_hours: 2, stale_days: 30 }
+    }
+}
+
+/// The native desktop companion (`bonfire-desk`): tray, notifications and quick windows.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Desktop {
+    /// Where "Open dashboard" goes: `app` (the Bonfire desktop window, when installed) or
+    /// `browser`.
+    pub dashboard: String,
+    pub notify_backups: bool,
+    pub notify_errors: bool,
+    pub notify_game_start: bool,
+    pub notify_conflicts: bool,
+    pub notify_new_games: bool,
+    pub notify_reminders: bool,
+}
+
+impl Default for Desktop {
+    fn default() -> Self {
+        Desktop {
+            dashboard: "app".into(),
+            notify_backups: false,
+            notify_errors: true,
+            notify_game_start: true,
+            notify_conflicts: true,
+            notify_new_games: true,
+            notify_reminders: true,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -294,6 +390,14 @@ impl Config {
             return Err(crate::Error::invalid("hub URL must start with http:// or https://"));
         }
         self.backup.debounce_secs = self.backup.debounce_secs.clamp(5, 3600);
+        self.sync.check_minutes = self.sync.check_minutes.clamp(1, 24 * 60);
+        self.desktop.dashboard = self.desktop.dashboard.trim().to_ascii_lowercase();
+        if !["app", "browser"].contains(&self.desktop.dashboard.as_str()) {
+            self.desktop.dashboard = "app".into();
+        }
+        if !self.hub.e2e_key.is_empty() && (self.hub.e2e_key.len() != 64 || hex::decode(&self.hub.e2e_key).is_err()) {
+            return Err(crate::Error::invalid("the end-to-end key must be 64 hex characters"));
+        }
         self.backup.cooldown_minutes = self.backup.cooldown_minutes.min(24 * 60);
         self.notify.kind = self.notify.kind.trim().to_ascii_lowercase();
         if !["", "ntfy", "discord", "gotify", "webhook"].contains(&self.notify.kind.as_str()) {

@@ -136,7 +136,25 @@ fn presets() -> Vec<Preset> {
     ]
 }
 
-pub fn scan() -> Found {
+/// Per-title games for emulators that keep every game's saves in one folder.
+fn split(id: &str, base: &std::path::Path) -> Vec<Detected> {
+    use super::emusplit;
+    match id {
+        "retroarch" => emusplit::retroarch(base),
+        "dolphin" => emusplit::dolphin(base),
+        "ppsspp" => emusplit::sfo_games(
+            "ppsspp",
+            "PPSSPP",
+            base,
+            &base.join("PSP/SAVEDATA"),
+            Some(&base.join("PSP/PPSSPP_STATE")),
+        ),
+        "rpcs3" => emusplit::sfo_games("rpcs3", "RPCS3", base, &base.join("dev_hdd0/home/00000001/savedata"), None),
+        _ => Vec::new(),
+    }
+}
+
+pub fn scan(split_titles: bool) -> Found {
     let mut found = Found::new(Launcher::Emulator, true);
     for p in presets() {
         let mut saves: Vec<SaveCandidate> = Vec::new();
@@ -155,6 +173,44 @@ pub fn scan() -> Found {
         }
         if let Some(b) = &install {
             found.root(b);
+        }
+        if split_titles && let Some(base) = &install {
+            let titles = split(p.id, base);
+            if !titles.is_empty() {
+                // What the titles don't cover stays with the emulator: Dolphin's raw memory
+                // cards and save states.
+                if p.id == "dolphin" {
+                    let mut rest: Vec<SaveCandidate> = std::fs::read_dir(base.join("GC"))
+                        .into_iter()
+                        .flatten()
+                        .filter_map(Result::ok)
+                        .map(|e| e.path())
+                        .filter(|f| f.extension().is_some_and(|e| e.eq_ignore_ascii_case("raw")))
+                        .map(|path| SaveCandidate { path, origin: Origin::Launcher, tags: vec!["save".into()] })
+                        .collect();
+                    if base.join("StateSaves").is_dir() {
+                        rest.push(SaveCandidate {
+                            path: base.join("StateSaves"),
+                            origin: Origin::Launcher,
+                            tags: vec!["save".into()],
+                        });
+                    }
+                    if !rest.is_empty() {
+                        found.games.push(Detected {
+                            key: format!("emu:{}", p.id),
+                            title: format!("{} — memory cards and states", p.name),
+                            launcher: Some(Launcher::Emulator),
+                            store_id: p.id.into(),
+                            platform: crate::util::os_name().into(),
+                            install_dir: install.clone(),
+                            saves: rest,
+                            ..Detected::default()
+                        });
+                    }
+                }
+                found.games.extend(titles);
+                continue;
+            }
         }
         found.games.push(Detected {
             key: format!("emu:{}", p.id),

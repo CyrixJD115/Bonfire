@@ -43,10 +43,26 @@ case-insensitive Windows paths inside Wine/Proton prefixes.
   fetch another device's backup to restore it here).
 - **Desktop app** (Tauri) with a **system tray**: back up all, pause, start with the system,
   notifications; closing the window keeps it running. Or headless: `bonfire serve`, Docker.
+- **Native companion** (`bonfire-desk`, iced): the tray with the summary and everyday actions,
+  native windows for conflicts, new games and reminders, notifications with buttons; opens the
+  dashboard in the Bonfire window or your browser. Runs the engine itself when nothing else does.
 - **Web UI** (SvelteKit + Tailwind): overview, library with artwork (Steam CDN / SteamGridDB),
   per-game timeline, sources, devices, activity log, first-run wizard. Live over WebSocket.
 
-### New in this version
+### New in 0.4
+
+- **Your devices in step**: "the Steam Deck has a newer save" vs. "you played on both" are told
+  apart by save history, not clocks. Use theirs, keep yours, or keep both — never a silent
+  overwrite. Optional: take newer saves automatically.
+- **Checkpoints you name** ("before the Nameless King") — pinned forever; from the game page,
+  the tray, or `bonfire checkpoint` bound to a key.
+- **Reminders** and **new-game prompts**; **restore to my device** from the hub's web UI.
+- **End-to-end encrypted uploads** and **hub-to-hub replication** (an off-site copy).
+- **Windows registry saves** (inside Proton/Wine prefixes too), **one game per title** for
+  RetroArch, Dolphin, PPSSPP and RPCS3, RecompLauncher's catalog save templates.
+- **Artwork picker**, **per-game schedules**, **moving the backup folder** with its backups.
+
+### New in 0.3
 
 - **Family hub**: one Bonfire for the whole household — separate accounts, libraries, devices
   and storage quotas, invite codes, and a setup wizard that explains client vs. server.
@@ -73,6 +89,10 @@ cargo build --release -p bonfire
 
 # Hub on a NAS
 docker compose up -d                              # setup code is printed in the log
+
+# Native companion (tray, notifications, conflicts) — hosts the engine if nothing else runs
+cargo build --release -p bonfire-desk && ./target/release/bonfire-desk --panel
+# autostart on Linux: packaging/linux/bonfire-desk.desktop or bonfire-desk.service
 ```
 
 ### CLI
@@ -90,7 +110,15 @@ bonfire inspect <file.bfr> / extract <file.bfr> <dir> any archive, old ones incl
 bonfire pair <hub-url> <code> / unpair / sync         hub sync
 bonfire token <name> / reset-password [user]          access
 bonfire doctor                                        paths, launchers found, problems
+bonfire checkpoint [game] [--note "..."]              named, pinned backup (default: the running game)
+bonfire conflicts / resolve <game> mine|theirs|both   your other devices
+bonfire reminders                                     saves that need attention
+bonfire move-backups <dir>                            move every backup and use that folder
+bonfire e2e [--off]                                   end-to-end encrypt uploads (passphrase)
+bonfire peers / peer-add / replicate [peer]           hub-to-hub replication
 ```
+
+On Hyprland, a checkpoint key: `bind = SUPER, F5, exec, bonfire checkpoint`.
 
 `--home DIR` (or `BONFIRE_HOME`) keeps everything in one folder (portable mode).
 
@@ -110,6 +138,8 @@ crates/bonfire-server   axum API, WebSocket, auth, hub endpoints, embedded UI
 crates/bonfire          the `bonfire` binary (CLI + server)
 crates/ported/*         gated Rust ports of the old Python core (see below)
 app/src-tauri           desktop app with system tray
+crates/bonfire-desk     native companion (iced): tray, notifications, conflicts, reminders
+packaging/linux         autostart (.desktop) and systemd user service for the companion
 ui/                     SvelteKit + Tailwind UI
 reference/              the old Python modules + rust-anything port crates (proof of the port)
 docs/                   architecture and roadmap

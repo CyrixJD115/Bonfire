@@ -11,7 +11,7 @@ use crate::model::{Backup, Detected, Device, Event, Game, SaveLocation};
 use crate::util::now_iso;
 use crate::{Error, Result};
 
-const SCHEMA_VERSION: i64 = 2;
+const SCHEMA_VERSION: i64 = 3;
 
 const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -222,8 +222,55 @@ CREATE TABLE invites (
 );
 "#;
 
+/// Schema v3: per-game schedules and reminder snoozes, end-to-end encrypted hub copies,
+/// sync state between a person's devices (conflicts), commands for devices ("restore to my
+/// device") and hub-to-hub replication peers.
+const MIGRATION_V3: &str = r#"
+ALTER TABLE games ADD COLUMN schedule_minutes INTEGER;
+ALTER TABLE games ADD COLUMN on_startup INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE games ADD COLUMN snoozed_until TEXT;
+ALTER TABLE backups ADD COLUMN encrypted INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE backups ADD COLUMN origin_hub TEXT NOT NULL DEFAULT '';
+ALTER TABLE backups ADD COLUMN sync_hash TEXT NOT NULL DEFAULT '';
+ALTER TABLE backups ADD COLUMN parent_hash TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN e2e_salt TEXT NOT NULL DEFAULT '';
+CREATE TABLE sync_state (
+    game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
+    base_hash TEXT NOT NULL DEFAULT '',
+    base_at TEXT,
+    state TEXT NOT NULL DEFAULT 'in_sync',
+    remote TEXT NOT NULL DEFAULT 'null',
+    dismissed TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE device_commands (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    device_id TEXT NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    backup_id INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    message TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX idx_commands_device ON device_commands(device_id, status);
+CREATE TABLE peers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    url TEXT NOT NULL,
+    token TEXT NOT NULL,
+    direction TEXT NOT NULL DEFAULT 'push',
+    interval_minutes INTEGER NOT NULL DEFAULT 60,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    last_sync_at TEXT,
+    last_result TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL
+);
+"#;
+
 /// Ordered migrations: `(version, SQL)`, applied once each inside a transaction.
-const MIGRATIONS: [(i64, &str); 1] = [(2, MIGRATION_V2)];
+const MIGRATIONS: [(i64, &str); 2] = [(2, MIGRATION_V2), (3, MIGRATION_V3)];
 
 /// `(token id, device id, user id, role)` of a token.
 pub type TokenOwner = (i64, Option<String>, i64, String);
@@ -295,7 +342,9 @@ SELECT g.id, g.key, COALESCE(g.title_override, g.title), g.launcher, g.store_id,
        (SELECT GROUP_CONCAT(path, char(30)) FROM save_locations s WHERE s.game_id = g.id AND s.exists_now AND s.enabled),
        g.user_id,
        (SELECT COALESCE(SUM(seconds), 0) FROM play_sessions p WHERE p.game_id = g.id),
-       (SELECT MAX(started_at) FROM play_sessions p WHERE p.game_id = g.id)
+       (SELECT MAX(started_at) FROM play_sessions p WHERE p.game_id = g.id),
+       g.schedule_minutes, g.on_startup, g.snoozed_until,
+       (SELECT state FROM sync_state y WHERE y.game_id = g.id)
 FROM games g
 "#;
 
@@ -349,21 +398,25 @@ fn game_from_row(r: &Row<'_>) -> rusqlite::Result<(Game, Option<String>, Option<
             user_id: r.get(30)?,
             played_seconds: r.get(31)?,
             last_played_at: r.get(32)?,
+            schedule_minutes: r.get(33)?,
+            on_startup: r.get(34)?,
+            snoozed_until: r.get(35)?,
+            sync_state: r.get::<_, Option<String>>(36)?.unwrap_or_else(|| "in_sync".into()),
         },
         r.get(27)?,
         r.get(29)?,
     ))
 }
 
-const BACKUP_SELECT: &str = r#"
+pub(crate) const BACKUP_SELECT: &str = r#"
 SELECT b.id, b.game_id, COALESCE(g.title_override, g.title), g.key, b.device_id, COALESCE(d.name, b.device_id),
        b.generation, b.created_at, b.path, b.size, b.original_size, b.file_count, b.compression, b.level,
        b.content_hash, b.file_hash, b.fingerprint, b.status, b.trigger, b.note, b.pinned, b.verified_at,
-       b.hub_id, b.source, b.data_hash, g.user_id
+       b.hub_id, b.source, b.data_hash, g.user_id, b.encrypted, b.origin_hub, b.sync_hash, b.parent_hash
 FROM backups b JOIN games g ON g.id = b.game_id LEFT JOIN devices d ON d.id = b.device_id
 "#;
 
-fn backup_from_row(r: &Row<'_>) -> rusqlite::Result<Backup> {
+pub(crate) fn backup_from_row(r: &Row<'_>) -> rusqlite::Result<Backup> {
     Ok(Backup {
         id: r.get(0)?,
         game_id: r.get(1)?,
@@ -391,6 +444,10 @@ fn backup_from_row(r: &Row<'_>) -> rusqlite::Result<Backup> {
         source: r.get(23)?,
         data_hash: r.get(24)?,
         user_id: r.get(25)?,
+        encrypted: r.get(26)?,
+        origin_hub: r.get(27)?,
+        sync_hash: r.get(28)?,
+        parent_hash: r.get(29)?,
     })
 }
 
@@ -428,6 +485,12 @@ pub struct NewBackup<'a> {
     pub note: &'a str,
     pub source: &'a str,
     pub data_hash: &'a str,
+    pub encrypted: bool,
+    pub origin_hub: &'a str,
+    /// The saves' identity across devices (paths relative to their save folders).
+    pub sync_hash: &'a str,
+    /// The saves this backup was made from (the device's sync base at the time).
+    pub parent_hash: &'a str,
 }
 
 /// Fields a user can change on a game.
@@ -439,6 +502,10 @@ pub struct GamePatch {
     pub hidden: Option<bool>,
     pub include: Option<Vec<String>>,
     pub exclude: Option<Vec<String>>,
+    /// Own backup interval in minutes: `-1` = the global interval, `0` = none.
+    pub schedule_minutes: Option<i64>,
+    /// Back up when Bonfire starts.
+    pub on_startup: Option<bool>,
 }
 
 impl Db {
@@ -484,7 +551,7 @@ impl Db {
         Ok(Db { conn: Arc::new(Mutex::new(conn)) })
     }
 
-    fn c(&self) -> MutexGuard<'_, Connection> {
+    pub(crate) fn c(&self) -> MutexGuard<'_, Connection> {
         self.conn.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
@@ -741,6 +808,15 @@ impl Db {
                 c.execute(&format!("UPDATE games SET {col} = ?2 WHERE id = ?1"), params![id, v])?;
             }
         }
+        if let Some(m) = p.schedule_minutes {
+            c.execute(
+                "UPDATE games SET schedule_minutes = ?2 WHERE id = ?1",
+                params![id, (m >= 0).then_some(m.min(7 * 24 * 60))],
+            )?;
+        }
+        if let Some(v) = p.on_startup {
+            c.execute("UPDATE games SET on_startup = ?2 WHERE id = ?1", params![id, v])?;
+        }
         if let Some(v) = &p.include {
             c.execute("UPDATE games SET include_globs = ?2 WHERE id = ?1", params![id, to_json(v)])?;
         }
@@ -884,8 +960,9 @@ impl Db {
         let c = self.c();
         c.execute(
             "INSERT INTO backups(game_id, device_id, generation, created_at, path, size, original_size, file_count,
-                compression, level, content_hash, file_hash, fingerprint, status, trigger, note, source, data_hash)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'ok', ?14, ?15, ?16, ?17)",
+                compression, level, content_hash, file_hash, fingerprint, status, trigger, note, source, data_hash,
+                encrypted, origin_hub, sync_hash, parent_hash)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'ok', ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)",
             params![
                 b.game_id,
                 b.device_id,
@@ -903,7 +980,11 @@ impl Db {
                 b.trigger,
                 b.note,
                 b.source,
-                b.data_hash
+                b.data_hash,
+                b.encrypted,
+                b.origin_hub,
+                b.sync_hash,
+                b.parent_hash
             ],
         )?;
         Ok(c.last_insert_rowid())
@@ -1565,7 +1646,9 @@ fn refine_status(mut g: Game, last_fingerprint: Option<String>, paths: Option<St
     {
         let mut roots: Vec<std::path::PathBuf> = paths.split('\u{1e}').map(std::path::PathBuf::from).collect();
         roots.sort();
-        g.status = if crate::util::fingerprint(&roots) == fp { "protected" } else { "changed" }.into();
+        roots.dedup();
+        let now = crate::util::fingerprint_filtered(&roots, &g.include, &g.exclude);
+        g.status = if now == fp { "protected" } else { "changed" }.into();
     }
     g
 }

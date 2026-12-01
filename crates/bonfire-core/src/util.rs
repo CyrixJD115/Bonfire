@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use time::OffsetDateTime;
+pub use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
 /// Now, as RFC 3339 UTC (`2026-12-01T07:13:18Z`).
@@ -118,6 +118,39 @@ pub fn dir_stats(path: &Path) -> DirStats {
 }
 
 /// A cheap change fingerprint: relative path, size and mtime (ns) of every file, hashed.
+/// [`fingerprint`] over only the files a backup with these include/exclude globs would hold
+/// (per-title emulator saves share one folder). Without globs it is `fingerprint` itself.
+pub fn fingerprint_filtered(roots: &[PathBuf], include: &[String], exclude: &[String]) -> String {
+    if include.is_empty() && exclude.is_empty() {
+        return fingerprint(roots);
+    }
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    for (i, root) in roots.iter().enumerate() {
+        h.update(format!("#{i}\n").as_bytes());
+        let mut entries: Vec<(String, u64, u128)> = Vec::new();
+        if root.is_file() {
+            if let Ok(m) = root.metadata() {
+                entries.push((String::new(), m.len(), mtime_ns(&m)));
+            }
+        } else if root.is_dir() {
+            let files = bfr::port::iter_backup_files(root.clone(), Some(include.to_vec()), Some(exclude.to_vec()))
+                .unwrap_or_default();
+            for f in files {
+                if let Ok(m) = f.metadata() {
+                    let rel = f.strip_prefix(root).unwrap_or(&f).to_string_lossy().replace('\\', "/");
+                    entries.push((rel, m.len(), mtime_ns(&m)));
+                }
+            }
+        }
+        entries.sort();
+        for (rel, size, mtime) in entries {
+            h.update(format!("{rel}\0{size}\0{mtime}\n").as_bytes());
+        }
+    }
+    hex::encode(h.finalize())
+}
+
 pub fn fingerprint(roots: &[PathBuf]) -> String {
     use sha2::{Digest, Sha256};
     let mut h = Sha256::new();

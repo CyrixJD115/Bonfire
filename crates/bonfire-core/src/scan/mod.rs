@@ -2,6 +2,7 @@
 //! from its own metadata) and a status line; the orchestrator then adds Ludusavi locations.
 
 pub mod emulators;
+pub mod emusplit;
 pub mod heroic;
 pub mod lutris;
 pub mod other;
@@ -58,7 +59,7 @@ pub fn scan_all(cfg: &ScanConfig, manifest: &Manifest, include_config: bool) -> 
         guarded(Launcher::Gog, cfg.gog_windows, other::scan_gog_windows),
         guarded(Launcher::Itch, cfg.itch, other::scan_itch),
         guarded(Launcher::Recomp, cfg.recomp, recomp::scan),
-        guarded(Launcher::Emulator, cfg.emulators, emulators::scan),
+        guarded(Launcher::Emulator, cfg.emulators, || emulators::scan(cfg.split_emulator_saves)),
         guarded(Launcher::Wine, !cfg.extra_wine_prefixes.is_empty(), || other::scan_wine_prefixes(cfg, manifest)),
     ];
     for found in &mut all {
@@ -140,6 +141,10 @@ pub fn attach_manifest(game: &mut Detected, manifest: &Manifest, include_config:
         for cand in entry.resolve(&ctx) {
             add_candidate(&mut game.saves, cand);
         }
+    }
+    // Registry keys apply to Windows games: in a Wine/Proton prefix, or on Windows itself.
+    if game.wine_prefix.is_some() || cfg!(windows) {
+        game.registry = entry.registry_keys(store, include_config);
     }
 }
 

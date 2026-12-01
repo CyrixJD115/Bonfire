@@ -1,0 +1,366 @@
+//! Per-title emulator saves (ADR-023): emulators that keep every game's saves in one folder
+//! become one Bonfire game per title, so each has its own timeline, restore and sync.
+//!
+//! * **RetroArch**: `saves/<rom name>.srm|.sav|…` and `states/<rom name>.state*` (also in
+//!   per-core subfolders) — one game per ROM name.
+//! * **Dolphin**: Wii saves per title folder (`Wii/title/00010000/<id>/data`, the title read
+//!   from the save's own `banner.bin`) and GameCube GCI saves (`GC/<region>/Card A/*.gci`,
+//!   grouped by game code, the title read from the save's comment).
+//! * **PPSSPP / RPCS3**: save folders grouped by game id, the title read from `PARAM.SFO`.
+//!
+//! Games share the emulator's folders and are told apart by include globs.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use crate::model::{Detected, Launcher, Origin, SaveCandidate};
+
+/// An fnmatch pattern matching `s` literally.
+pub fn glob_escape(s: &str) -> String {
+    s.chars()
+        .map(|c| match c {
+            '[' => "[[]".to_string(),
+            '*' => "[*]".to_string(),
+            '?' => "[?]".to_string(),
+            c => c.to_string(),
+        })
+        .collect()
+}
+
+/// `Super Metroid (Japan, USA) (En,Ja)` -> `Super Metroid`.
+pub fn clean_title(stem: &str) -> String {
+    let mut out = String::new();
+    let mut depth = 0i32;
+    for c in stem.chars() {
+        match c {
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = (depth - 1).max(0),
+            c if depth == 0 => out.push(c),
+            _ => {}
+        }
+    }
+    let t = out.split_whitespace().collect::<Vec<_>>().join(" ");
+    if t.is_empty() { stem.trim().to_string() } else { t }
+}
+
+fn game(
+    emu: &str,
+    emu_name: &str,
+    id: &str,
+    title: String,
+    roots: Vec<PathBuf>,
+    include: Vec<String>,
+    install: &Path,
+) -> Detected {
+    Detected {
+        key: format!("emu:{emu}:{}", crate::util::slug(id)),
+        title: format!("{title} ({emu_name})"),
+        launcher: Some(Launcher::Emulator),
+        store_id: emu.to_string(),
+        platform: crate::util::os_name().into(),
+        install_dir: Some(install.to_path_buf()),
+        saves: roots
+            .into_iter()
+            .map(|path| SaveCandidate { path, origin: Origin::Launcher, tags: vec!["save".into()] })
+            .collect(),
+        include,
+        ..Detected::default()
+    }
+}
+
+// ---- RetroArch -------------------------------------------------------------------
+
+const RA_SAVE_EXT: [&str; 10] = ["srm", "sav", "rtc", "mcd", "eep", "fla", "sra", "mpk", "nv", "dsv"];
+
+/// The ROM name a RetroArch save or state file belongs to.
+pub fn retroarch_stem(file_name: &str) -> Option<String> {
+    let name = file_name.strip_suffix(".png").unwrap_or(file_name);
+    if let Some(i) = name.rfind(".state") {
+        let rest = &name[i + 6..];
+        if rest.is_empty() || rest == ".auto" || rest.chars().all(|c| c.is_ascii_digit()) {
+            return Some(name[..i].to_string()).filter(|s| !s.is_empty());
+        }
+    }
+    let (stem, ext) = name.rsplit_once('.')?;
+    RA_SAVE_EXT.contains(&ext.to_ascii_lowercase().as_str()).then(|| stem.to_string()).filter(|s| !s.is_empty())
+}
+
+fn files_two_levels(dir: &Path) -> Vec<String> {
+    let mut out = Vec::new();
+    let Ok(rd) = std::fs::read_dir(dir) else { return out };
+    for e in rd.filter_map(Result::ok) {
+        let p = e.path();
+        if p.is_file() {
+            out.push(e.file_name().to_string_lossy().into_owned());
+        } else if p.is_dir()
+            && let Ok(sub) = std::fs::read_dir(&p)
+        {
+            out.extend(
+                sub.filter_map(Result::ok)
+                    .filter(|f| f.path().is_file())
+                    .map(|f| f.file_name().to_string_lossy().into_owned()),
+            );
+        }
+    }
+    out
+}
+
+pub fn retroarch(base: &Path) -> Vec<Detected> {
+    let roots: Vec<PathBuf> = ["saves", "states"].iter().map(|d| base.join(d)).filter(|d| d.is_dir()).collect();
+    let mut stems: BTreeMap<String, ()> = BTreeMap::new();
+    for r in &roots {
+        for f in files_two_levels(r) {
+            if let Some(s) = retroarch_stem(&f) {
+                stems.insert(s, ());
+            }
+        }
+    }
+    stems
+        .into_keys()
+        .map(|stem| {
+            let e = glob_escape(&stem);
+            game(
+                "retroarch",
+                "RetroArch",
+                &stem,
+                clean_title(&stem),
+                roots.clone(),
+                vec![format!("{e}.*"), format!("*/{e}.*")],
+                base,
+            )
+        })
+        .collect()
+}
+
+// ---- Dolphin ------------------------------------------------------------------------
+
+/// The title in a Wii save's `banner.bin` (UTF-16BE at 0x20).
+pub fn wii_banner_title(bytes: &[u8]) -> Option<String> {
+    if bytes.len() < 0xA0 || &bytes[..4] != b"WIBN" {
+        return None;
+    }
+    let units: Vec<u16> = bytes[0x20..0x60]
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|c| u16::from_be_bytes([c[0], c[1]]))
+        .take_while(|u| *u != 0)
+        .collect();
+    let t = String::from_utf16_lossy(&units).trim().to_string();
+    (!t.is_empty()).then_some(t)
+}
+
+/// `(game id (6), title)` of a GameCube GCI save.
+pub fn gci_info(bytes: &[u8]) -> Option<(String, String)> {
+    if bytes.len() < 0x40 {
+        return None;
+    }
+    let id: String = bytes[..6].iter().map(|b| *b as char).collect();
+    if !id.chars().all(|c| c.is_ascii_alphanumeric()) {
+        return None;
+    }
+    let addr = u32::from_be_bytes([bytes[0x3C], bytes[0x3D], bytes[0x3E], bytes[0x3F]]) as usize;
+    let title = bytes
+        .get(0x40 + addr..0x40 + addr + 32)
+        .map(|t| {
+            let end = t.iter().position(|b| *b == 0).unwrap_or(t.len());
+            t[..end].iter().map(|b| *b as char).collect::<String>().trim().to_string()
+        })
+        .filter(|t| !t.is_empty() && t.chars().all(|c| !c.is_control()))
+        .unwrap_or_else(|| id.clone());
+    Some((id, title))
+}
+
+pub fn dolphin(base: &Path) -> Vec<Detected> {
+    let mut out = Vec::new();
+    let states = base.join("StateSaves");
+    // Wii: one folder per title.
+    if let Ok(rd) = std::fs::read_dir(base.join("Wii/title/00010000")) {
+        let mut titles: Vec<PathBuf> = rd.filter_map(Result::ok).map(|e| e.path()).collect();
+        titles.sort();
+        for t in titles {
+            let data = t.join("data");
+            let Some(hex) = t.file_name().map(|n| n.to_string_lossy().into_owned()) else { continue };
+            if !data.is_dir() {
+                continue;
+            }
+            let Ok(raw) = hex::decode(&hex) else { continue };
+            let id: String = raw.iter().map(|b| *b as char).collect();
+            if id.len() != 4 || !id.chars().all(|c| c.is_ascii_alphanumeric()) {
+                continue;
+            }
+            let title = std::fs::read(data.join("banner.bin"))
+                .ok()
+                .and_then(|b| wii_banner_title(&b))
+                .unwrap_or_else(|| id.clone());
+            // The whole title folder (globs would apply to every root, so states stay with
+            // the emulator).
+            out.push(game("dolphin", "Dolphin", &id, title, vec![data], Vec::new(), base));
+        }
+    }
+    // GameCube: GCI folders, grouped by game id.
+    let mut gc: BTreeMap<String, (String, Vec<PathBuf>)> = BTreeMap::new();
+    if let Ok(regions) = std::fs::read_dir(base.join("GC")) {
+        for region in regions.filter_map(Result::ok).map(|e| e.path()).filter(|p| p.is_dir()) {
+            for card in ["Card A", "Card B"] {
+                let dir = region.join(card);
+                let Ok(rd) = std::fs::read_dir(&dir) else { continue };
+                for f in rd.filter_map(Result::ok).map(|e| e.path()) {
+                    if !f.extension().is_some_and(|e| e.eq_ignore_ascii_case("gci")) {
+                        continue;
+                    }
+                    let Some((id, title)) = std::fs::read(&f).ok().and_then(|b| gci_info(&b)) else { continue };
+                    let entry = gc.entry(id).or_insert_with(|| (title, Vec::new()));
+                    if !entry.1.contains(&dir) {
+                        entry.1.push(dir.clone());
+                    }
+                }
+            }
+        }
+    }
+    for (id, (title, mut roots)) in gc {
+        // Dolphin names GCI files `<maker>-<game code>-<name>.gci`.
+        let mut include = vec![format!("{}-{}-*", glob_escape(&id[4..]), glob_escape(&id[..4]))];
+        if states.is_dir() {
+            roots.push(states.clone());
+            include.push(format!("{}.s*", glob_escape(&id)));
+        }
+        out.push(game("dolphin", "Dolphin", &id, title, roots, include, base));
+    }
+    out
+}
+
+// ---- PPSSPP / RPCS3 (PARAM.SFO) -------------------------------------------------------
+
+/// A value of a PlayStation `PARAM.SFO`.
+pub fn sfo_value(bytes: &[u8], key: &str) -> Option<String> {
+    if bytes.len() < 20 || &bytes[..4] != b"\0PSF" {
+        return None;
+    }
+    let u32_at = |o: usize| bytes.get(o..o + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize);
+    let u16_at = |o: usize| bytes.get(o..o + 2).map(|b| u16::from_le_bytes([b[0], b[1]]) as usize);
+    let (keys, data, n) = (u32_at(8)?, u32_at(12)?, u32_at(16)?);
+    for i in 0..n.min(256) {
+        let e = 20 + i * 16;
+        let k = keys + u16_at(e)?;
+        let name_end = bytes.get(k..)?.iter().position(|b| *b == 0)? + k;
+        if &bytes[k..name_end] != key.as_bytes() {
+            continue;
+        }
+        let len = u32_at(e + 4)?;
+        let off = data + u32_at(e + 12)?;
+        let v = bytes.get(off..off + len)?;
+        let end = v.iter().position(|b| *b == 0).unwrap_or(v.len());
+        let s = String::from_utf8_lossy(&v[..end]).trim().to_string();
+        return (!s.is_empty()).then_some(s);
+    }
+    None
+}
+
+/// Save folders named `<9-character game id><anything>`, grouped by game.
+pub fn sfo_games(emu: &str, emu_name: &str, base: &Path, savedata: &Path, states: Option<&Path>) -> Vec<Detected> {
+    let mut groups: BTreeMap<String, (Option<String>, Vec<String>)> = BTreeMap::new();
+    let Ok(rd) = std::fs::read_dir(savedata) else { return Vec::new() };
+    for d in rd.filter_map(Result::ok).map(|e| e.path()).filter(|p| p.is_dir()) {
+        let Some(name) = d.file_name().map(|n| n.to_string_lossy().into_owned()) else { continue };
+        if name.len() < 9 || !name[..9].chars().all(|c| c.is_ascii_alphanumeric()) {
+            continue;
+        }
+        let id = name[..9].to_string();
+        let title = std::fs::read(d.join("PARAM.SFO")).ok().and_then(|b| sfo_value(&b, "TITLE"));
+        let g = groups.entry(id).or_insert((None, Vec::new()));
+        if g.0.is_none() {
+            g.0 = title;
+        }
+        g.1.push(name);
+    }
+    groups
+        .into_iter()
+        .map(|(id, (title, _dirs))| {
+            let mut roots = vec![savedata.to_path_buf()];
+            let mut include = vec![format!("{}*", glob_escape(&id))];
+            if let Some(s) = states.filter(|s| s.is_dir()) {
+                roots.push(s.to_path_buf());
+                include.push(format!("{}*", glob_escape(&id)));
+            }
+            include.dedup();
+            game(emu, emu_name, &id, title.unwrap_or_else(|| id.clone()), roots, include, base)
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retroarch_names() {
+        assert_eq!(retroarch_stem("Super Metroid (USA).srm").as_deref(), Some("Super Metroid (USA)"));
+        assert_eq!(retroarch_stem("Mr. Do! (USA).state3").as_deref(), Some("Mr. Do! (USA)"));
+        assert_eq!(retroarch_stem("Zelda.state.auto").as_deref(), Some("Zelda"));
+        assert_eq!(retroarch_stem("Zelda.state.png").as_deref(), Some("Zelda"));
+        assert_eq!(retroarch_stem("Zelda.state").as_deref(), Some("Zelda"));
+        assert_eq!(retroarch_stem("notes.txt"), None);
+        assert_eq!(clean_title("Super Metroid (Japan, USA) (En,Ja)"), "Super Metroid");
+        assert_eq!(clean_title("[BIOS] (x)"), "[BIOS] (x)");
+        assert_eq!(glob_escape("A [b] *c?"), "A [[]b] [*]c[?]");
+    }
+
+    #[test]
+    fn retroarch_split_backs_up_only_its_own_files() {
+        let t = tempfile::tempdir().unwrap();
+        let base = t.path();
+        std::fs::create_dir_all(base.join("saves/Snes9x")).unwrap();
+        std::fs::create_dir_all(base.join("states")).unwrap();
+        std::fs::write(base.join("saves/Snes9x/Super Metroid (USA).srm"), b"a").unwrap();
+        std::fs::write(base.join("saves/Chrono [T] (USA).srm"), b"b").unwrap();
+        std::fs::write(base.join("states/Super Metroid (USA).state1"), b"c").unwrap();
+        let games = retroarch(base);
+        assert_eq!(games.len(), 2);
+        let sm = games.iter().find(|g| g.title.starts_with("Super Metroid")).unwrap();
+        assert_eq!(sm.title, "Super Metroid (RetroArch)");
+        let mut files: Vec<String> = Vec::new();
+        for root in sm.saves.iter().map(|s| s.path.clone()) {
+            for f in bfr::port::iter_backup_files(root.clone(), Some(sm.include.clone()), Some(vec![])).unwrap() {
+                files.push(f.file_name().unwrap().to_string_lossy().into_owned());
+            }
+        }
+        files.sort();
+        assert_eq!(files, vec!["Super Metroid (USA).srm", "Super Metroid (USA).state1"]);
+        let ct = games.iter().find(|g| g.title.starts_with("Chrono")).unwrap();
+        let got = bfr::port::iter_backup_files(base.join("saves"), Some(ct.include.clone()), Some(vec![])).unwrap();
+        assert_eq!(got.len(), 1, "brackets in names are matched literally");
+    }
+
+    #[test]
+    fn sfo_and_gci_and_banner() {
+        // PARAM.SFO with one key: TITLE = "Patapon".
+        let mut sfo = Vec::new();
+        sfo.extend_from_slice(b"\0PSF");
+        sfo.extend_from_slice(&0x0101u32.to_le_bytes());
+        sfo.extend_from_slice(&(20u32 + 16).to_le_bytes()); // key table
+        sfo.extend_from_slice(&(20u32 + 16 + 8).to_le_bytes()); // data table
+        sfo.extend_from_slice(&1u32.to_le_bytes());
+        sfo.extend_from_slice(&0u16.to_le_bytes());
+        sfo.extend_from_slice(&0x0204u16.to_le_bytes());
+        sfo.extend_from_slice(&8u32.to_le_bytes());
+        sfo.extend_from_slice(&8u32.to_le_bytes());
+        sfo.extend_from_slice(&0u32.to_le_bytes());
+        sfo.extend_from_slice(b"TITLE\0\0\0");
+        sfo.extend_from_slice(b"Patapon\0");
+        assert_eq!(sfo_value(&sfo, "TITLE").as_deref(), Some("Patapon"));
+        assert_eq!(sfo_value(&sfo, "SUB_TITLE"), None);
+
+        let mut gci = vec![0u8; 0x40 + 64];
+        gci[..6].copy_from_slice(b"GALE01");
+        gci[0x40..0x40 + 15].copy_from_slice(b"Super Smash Bro");
+        assert_eq!(gci_info(&gci), Some(("GALE01".into(), "Super Smash Bro".into())));
+
+        let mut banner = vec![0u8; 0xA0];
+        banner[..4].copy_from_slice(b"WIBN");
+        for (i, c) in "Wii Sports".encode_utf16().enumerate() {
+            banner[0x20 + i * 2..0x22 + i * 2].copy_from_slice(&c.to_be_bytes());
+        }
+        assert_eq!(wii_banner_title(&banner).as_deref(), Some("Wii Sports"));
+    }
+}

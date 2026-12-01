@@ -52,16 +52,48 @@
   (Ctrl+K), activity heatmap, space-by-game, appearance synced per user.
 - **CLI**: `users`, `user-add`, `changes`, `info`, `snapshot`.
 
+## Added in the third round
+
+Everything the previous "Next" list held, plus:
+
+- **Native desktop companion** (`bonfire-desk`, iced; ADR-018): lives in the system tray
+  (StatusNotifierItem on Linux — works on Wayland bars —, native tray on Windows/macOS) with the
+  summary and the everyday actions (back up all, checkpoint the running game, pause, scan,
+  open the dashboard in the Bonfire window or the browser). Small native windows for the quick
+  panel, conflicts / newer saves on other devices, and new games. Desktop notifications with
+  buttons (Linux) for conflicts, reminders, new games, failures and game starts. Hosts the
+  engine when nothing else does and takes over when its host exits; one engine per install.
+- **Conflicts between devices** (ADR-021): newer saves elsewhere and real conflicts are told
+  apart by save history (`sync_hash`, parents, ancestors), never by timestamps alone; use
+  theirs / keep mine / keep both; optional automatic pull of newer saves.
+- **Named checkpoints**: one click (game page, tray, `bonfire checkpoint` bound to a key) makes
+  a pinned backup with a note, even when nothing changed.
+- **Reminders**: saves changed and not backed up for hours, games never backed up, played
+  without a backup for weeks — snoozable per game; on the overview and as notifications.
+- **New-game prompts**: games a scan found are offered for tracking (overview, companion).
+- **Restore to my device** (ADR-024): from the hub's web UI to any of your devices.
+- **Artwork picker**: Steam and SteamGridDB candidates, search for the right game, or upload.
+- **Hub ↔ hub replication** (ADR-022) and **end-to-end encrypted uploads** (ADR-019).
+- **Per-game schedules** (own interval or none, back up on startup).
+- **Move existing backups** to a new folder (rename or copy-and-verify, progress live).
+- **Windows registry saves** (ADR-020): Wine/Proton prefixes and Windows.
+- **Per-title emulator saves** (ADR-023): RetroArch, Dolphin, PPSSPP, RPCS3.
+- **RecompLauncher catalog save templates** (`cache/pc-catalog.json` `apps[].saves`, published
+  by recomplauncher.com).
+- **One engine per install** (ADR-018): the Tauri window, `bonfire serve` and the companion
+  never run two engines on one database.
+- **CI**: web UI, tests and lints on Linux, Windows and macOS, the Tauri window, the
+  companion, and the Docker image with a smoke test.
+- **CLI**: `checkpoint`, `move-backups`, `conflicts`, `resolve`, `reminders`, `e2e`, `peers`,
+  `peer-add`, `replicate`.
+
 ## Next
 
-- **Per-user hub restore**: members restore by fetching to their own device (works); a
-  "restore to my device" push from the web UI would need the device to poll.
-- **Artwork picker**: choose among SteamGridDB candidates (the old server had one).
-- **Hub ↔ hub replication** (the old server's peers), and end-to-end encryption of uploads.
-- **Per-source schedules** (startup / every N minutes) in addition to the global interval.
-- **Move existing backups** when the backup folder changes.
-- **Windows registry saves** (Ludusavi `registry` rules) — only file-based saves today.
-- **Per-game emulator saves** (split RetroArch/Dolphin saves by title).
-- **RecompLauncher**: read the catalog's save templates when the launcher publishes them.
-- Verify on Windows and macOS (built and tested on Linux; Windows code paths for the
-  registry, Epic and GOG Galaxy are untested), and run the Docker image in CI.
+- **Run on real Windows and macOS hardware**: CI builds and tests them; the registry, Epic and
+  GOG Galaxy paths and the native tray have not been used by a person yet.
+- **Registry restore while Wine runs**: imports are refused while the game runs, but a
+  `wineserver` kept alive by another program in the same prefix can still overwrite them.
+- **Companion polish**: a tray popover placed at the icon (Wayland gives windows no
+  position), keyboard shortcuts inside the panel, and an installer that sets up autostart
+  (today: `packaging/linux/` has a `.desktop` file and a systemd user service).
+- **Per-title saves for more emulators** (PCSX2 folder memory cards, DuckStation per-game cards).

@@ -11,11 +11,17 @@
              │ events ──► broadcast bus (Live: status / event / game / library)│
              └───────────────▲────────────────────────▲───────────────────────┘
                              │                        │
-      bonfire-server (axum: /api/v1, /api/v1/ws, hub endpoints, embedded UI)
-           ▲                    ▲                          ▲
-     bonfire CLI           Tauri desktop app            Docker / NAS
-   (`bonfire serve`)     (window + system tray)        (`serve --hub`)
+      bonfire-server (axum: /api/v1, /api/v1/ws, hub + peer endpoints, embedded UI)
+           ▲                    ▲                     ▲                     ▲
+     bonfire CLI           Tauri window       bonfire-desk (iced)      Docker / NAS
+   (`bonfire serve`)     (dashboard + tray)   (tray, notifications,    (`serve --hub`)
+                                               conflicts, reminders)
 ```
+
+**One engine per install** (ADR-018): the first of these to start holds `bonfire.lock` and
+publishes its URL in `runtime.json`; the others act as its clients. The companion is a pure
+client of the HTTP API and WebSocket — it hosts the engine in-process only when nothing else
+does, and takes over when its host exits.
 
 Every install runs the same engine. The **hub** role is a flag: it accepts uploads from paired
 devices and stores them as backups owned by those devices, in the same tables as local ones.
@@ -44,6 +50,15 @@ locations for the same game.
 Every game, device, token and event belongs to a user (ADR-014). The owner (first admin) is
 what this machine's scanner and watcher act as; hub uploads land in the uploading device's
 user. Members only ever see their own data and never act on the host's files.
+
+## Between devices (ADR-021)
+Each backup records `sync_hash` (its saves with paths relative to their save folders, so the
+same saves match on any device) and `parent_hash` (the sync base it was made from). Per game a
+device keeps a base in `sync_state`; the hub's `/hub/latest` gives the other devices' newest
+backup with its ancestor chain. Newer-and-descending-from-the-base = `remote_newer`; anything
+else that differs = `conflict`. Uploads can be end-to-end encrypted (`BFRE`, ADR-019); hubs
+replicate to peers by archive hash (ADR-022); the hub queues `device_commands` that devices
+poll (ADR-024).
 
 ## Change detection
 

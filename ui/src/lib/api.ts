@@ -36,13 +36,18 @@ export interface Game {
 	user_id: number;
 	played_seconds: number;
 	last_played_at: string | null;
+	/** Own backup interval in minutes (`null` = the global one, `0` = none). */
+	schedule_minutes: number | null;
+	on_startup: boolean;
+	snoozed_until: string | null;
+	sync_state: 'in_sync' | 'remote_newer' | 'conflict';
 }
 
 export interface SaveLocation {
 	id: number;
 	game_id: number;
 	path: string;
-	origin: 'manifest' | 'launcher' | 'steam_cloud' | 'steam_autocloud' | 'user';
+	origin: 'manifest' | 'launcher' | 'steam_cloud' | 'steam_autocloud' | 'user' | 'registry';
 	tags: string[];
 	exists: boolean;
 	is_dir: boolean;
@@ -78,6 +83,11 @@ export interface Backup {
 	source: string;
 	data_hash: string;
 	user_id: number;
+	/** End-to-end encrypted by the device that uploaded it. */
+	encrypted: boolean;
+	origin_hub: string;
+	sync_hash: string;
+	parent_hash: string;
 }
 
 export interface BonfireEvent {
@@ -101,6 +111,63 @@ export interface EngineStatus {
 	pending_games: number[];
 	paused: boolean;
 	hub_connected: boolean | null;
+	moving: [number, number] | null;
+	remote_newer: number;
+	conflicts: number;
+}
+
+export interface SyncIssue {
+	game_id: number;
+	title: string;
+	state: 'remote_newer' | 'conflict';
+	remote: { id: number; device_name: string; created_at: string; size: number; file_count: number; encrypted: boolean } | null;
+	local: { id: number; created_at: string; size: number; file_count: number } | null;
+	local_changed: boolean;
+	saves_modified_at: string | null;
+	running: boolean;
+}
+
+export interface Reminder {
+	game_id: number;
+	title: string;
+	kind: 'changed' | 'unprotected' | 'stale' | 'conflict' | 'remote_newer';
+	message: string;
+	since: string | null;
+}
+
+export interface DeviceCommand {
+	id: number;
+	device_id: string;
+	device_name: string;
+	kind: string;
+	backup_id: number;
+	game_title: string;
+	backup_created_at: string;
+	status: 'pending' | 'running' | 'done' | 'failed' | 'cancelled' | 'expired';
+	message: string;
+	created_at: string;
+	updated_at: string;
+}
+
+export interface Peer {
+	id: number;
+	name: string;
+	url: string;
+	direction: 'push' | 'pull' | 'both';
+	interval_minutes: number;
+	enabled: boolean;
+	last_sync_at: string | null;
+	last_result: { pushed?: number; pulled?: number; bytes?: number; errors?: string[]; error?: string };
+}
+
+export interface ArtCandidate {
+	url: string;
+	thumb: string;
+	width: number;
+	height: number;
+	source: 'steam' | 'steamgriddb';
+	style: string;
+	author: string;
 }
 
 export interface LauncherStatus {

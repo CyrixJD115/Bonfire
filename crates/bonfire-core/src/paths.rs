@@ -54,7 +54,7 @@ impl Paths {
         self.cache_dir.join("ludusavi-manifest.yaml")
     }
     pub fn manifest_index_file(&self) -> PathBuf {
-        self.cache_dir.join("ludusavi-index.json")
+        self.cache_dir.join("ludusavi-index-v2.json")
     }
     /// Daily consistent copies of the database (`VACUUM INTO`).
     pub fn db_snapshots_dir(&self) -> PathBuf {

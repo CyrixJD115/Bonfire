@@ -98,6 +98,38 @@ pub fn data_hash(files: &[FileRecord]) -> String {
     hex::encode(h.finalize())
 }
 
+/// The saves' identity independent of where they live on a device: each file's path
+/// relative to its save folder, and its content. Two devices with the same saves (in
+/// `/home/you/...` and `/home/deck/...`) get the same hash.
+pub fn sync_hash(files: &[FileRecord], roots: &[PathBuf]) -> String {
+    let roots: Vec<String> = roots.iter().map(|r| r.to_string_lossy().replace('\\', "/")).collect();
+    let mut rel: Vec<(String, &str)> = files
+        .iter()
+        .map(|f| {
+            let r = roots
+                .iter()
+                .filter_map(|root| {
+                    if f.path == *root {
+                        return Some(f.path.rsplit('/').next().unwrap_or_default().to_string());
+                    }
+                    f.path.strip_prefix(&format!("{}/", root.trim_end_matches('/'))).map(str::to_string)
+                })
+                .min_by_key(String::len)
+                .unwrap_or_else(|| f.path.clone());
+            (r, f.sha256.as_str())
+        })
+        .collect();
+    rel.sort();
+    let mut h = Sha256::new();
+    for (p, sha) in rel {
+        h.update(p.as_bytes());
+        h.update([0]);
+        h.update(sha.as_bytes());
+        h.update(*b"\n");
+    }
+    hex::encode(h.finalize())
+}
+
 /// How one file differs.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct FileChange {
@@ -243,5 +275,19 @@ mod tests {
         std::fs::write(t.path().join("save.sl2"), b"hollow").unwrap();
         let c = collect(&[t.path().to_path_buf()], &[], &[], &cache).unwrap();
         assert_ne!(data_hash(&a), data_hash(&c));
+    }
+
+    #[test]
+    fn sync_hash_ignores_where_saves_live() {
+        let a =
+            vec![rec("/home/you/.saves/x/slot1.sav", 1, 1.0, "h1"), rec("/home/you/reg/registry.reg", 1, 1.0, "h2")];
+        let b =
+            vec![rec("/home/deck/.saves/x/slot1.sav", 1, 5.0, "h1"), rec("/home/deck/reg/registry.reg", 1, 5.0, "h2")];
+        let ra = [PathBuf::from("/home/you/.saves/x"), PathBuf::from("/home/you/reg/registry.reg")];
+        let rb = [PathBuf::from("/home/deck/.saves/x"), PathBuf::from("/home/deck/reg/registry.reg")];
+        assert_eq!(sync_hash(&a, &ra), sync_hash(&b, &rb));
+        assert_ne!(data_hash(&a), data_hash(&b));
+        let c = vec![rec("/home/deck/.saves/x/slot1.sav", 1, 5.0, "h9"), b[1].clone()];
+        assert_ne!(sync_hash(&a, &ra), sync_hash(&c, &rb));
     }
 }
