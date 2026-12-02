@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, HashSet};
 use std::time::Duration;
 
+use iced::keyboard::{self, Key, key::Named};
 use iced::widget::{Space, button, checkbox, column, container, progress_bar, row, rule, scrollable, text};
 use iced::{Alignment, Element, Font, Length, Subscription, Task, Theme, window};
 
@@ -38,6 +39,12 @@ pub enum Message {
     ClearToast,
     /// `BONFIRE_DESK_SCREENSHOT`: a picture of a window, then quit (docs, checks).
     Shot(window::Screenshot),
+    /// A key pressed in one of our windows (not taken by a widget).
+    Key(window::Id, Key, keyboard::Modifiers),
+    /// The panel opened at the tray icon knows its scale now: put it there exactly.
+    Place(window::Id, f32, f32, f32),
+    /// `BONFIRE_DESK_SELFTEST`: the next step of the self-test.
+    SelfTest(u8),
 }
 
 pub struct Desk {
@@ -55,6 +62,9 @@ pub struct Desk {
     /// Notified this session (reminders, sync issues, new games).
     notified: HashSet<String>,
     ticks: u64,
+    autostart: bool,
+    /// `BONFIRE_DESK_SELFTEST`: failures so far, and where the test is.
+    selftest: Option<Vec<String>>,
 }
 
 /// What `main` hands over.
@@ -86,6 +96,8 @@ impl Desk {
             new_choice: BTreeMap::new(),
             notified: HashSet::new(),
             ticks: 0,
+            autostart: crate::autostart::enabled(),
+            selftest: std::env::var_os("BONFIRE_DESK_SELFTEST").map(|_| Vec::new()),
         };
         let mut tasks = vec![d.refresh()];
         if open_panel {
@@ -112,6 +124,14 @@ impl Desk {
             Subscription::run(crate::tray_actions).map(Message::Tray),
             iced::time::every(Duration::from_secs(60)).map(|_| Message::Tick),
             window::close_events().map(Message::Closed),
+            iced::event::listen_with(|event, status, id| match event {
+                iced::Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. })
+                    if status == iced::event::Status::Ignored =>
+                {
+                    Some(Message::Key(id, key, modifiers))
+                }
+                _ => None,
+            }),
         ])
     }
 
@@ -130,6 +150,11 @@ impl Desk {
     }
 
     fn open(&mut self, w: Win) -> Task<Message> {
+        self.open_at(w, None)
+    }
+
+    /// Open (or focus) a window; the panel opened from a tray click goes next to the icon.
+    fn open_at(&mut self, w: Win, at: Option<(f32, f32)>) -> Task<Message> {
         if let Some((id, _)) = self.windows.iter().find(|(_, k)| **k == w) {
             return window::gain_focus(*id);
         }
@@ -141,7 +166,11 @@ impl Desk {
         let (id, task) = window::open(window::Settings {
             size,
             min_size: Some(iced::Size::new(380.0, 360.0)),
-            position: if w == Win::Panel { window::Position::Centered } else { window::Position::default() },
+            position: match (w, at) {
+                (Win::Panel, Some((x, y))) => window::Position::Specific(place(size, x, y, 1.0)),
+                (Win::Panel, None) => window::Position::Centered,
+                _ => window::Position::default(),
+            },
             exit_on_close_request: true,
             platform_specific: platform(),
             ..window::Settings::default()
@@ -150,7 +179,11 @@ impl Desk {
         if w == Win::NewGames {
             self.new_choice = self.snap.new_games.iter().map(|g| (g.id, true)).collect();
         }
-        task.map(|_| Message::Opened)
+        match at {
+            // Tray coordinates are physical pixels: correct once the window knows its scale.
+            Some((x, y)) => task.then(move |id| window::scale_factor(id).map(move |s| Message::Place(id, x, y, s))),
+            None => task.map(|_| Message::Opened),
+        }
     }
 
     fn act<F, Fut>(&self, f: F, ok: &'static str) -> Task<Message>
@@ -200,6 +233,7 @@ impl Desk {
             conflicts: s.conflicts,
             remote_newer: s.remote_newer,
             new_games: self.snap.new_games.len(),
+            autostart: self.autostart,
         }
     }
 
@@ -217,6 +251,9 @@ impl Desk {
                 let task = self.after_load(&s, first);
                 self.snap = s;
                 self.tray.update(self.summary());
+                if first && self.selftest.is_some() {
+                    return Task::batch([task, Task::done(Message::SelfTest(0))]);
+                }
                 if first && std::env::var_os("BONFIRE_DESK_SCREENSHOT").is_some() {
                     let want = match std::env::var("BONFIRE_DESK_WINDOW").as_deref() {
                         Ok("sync") => Win::Sync,
@@ -267,6 +304,12 @@ impl Desk {
                 return Task::batch([self.refresh_soon(), clear]);
             }
             Message::ClearToast => self.toast = None,
+            Message::Place(id, x, y, scale) => {
+                let size = iced::Size::new(430.0, 660.0);
+                return window::move_to(id, place(size, x, y, scale));
+            }
+            Message::Key(id, key, mods) => return self.on_key(id, &key, mods),
+            Message::SelfTest(step) => return self.selftest(step),
             Message::Shot(s) => {
                 if let Some(path) = std::env::var_os("BONFIRE_DESK_SCREENSHOT")
                     && let Some(img) = image::RgbaImage::from_raw(s.size.width, s.size.height, s.rgba.to_vec())
@@ -315,6 +358,25 @@ impl Desk {
     fn on_action(&mut self, a: Action) -> Task<Message> {
         match a {
             Action::Panel => self.open(Win::Panel),
+            Action::PanelAt(x, y) => {
+                // A click on the icon toggles the panel, like a tray popover.
+                if let Some((id, _)) = self.windows.iter().find(|(_, w)| **w == Win::Panel) {
+                    return window::close(*id);
+                }
+                // Wayland does not say where the icon is (0, 0): centered then.
+                let at = (x != 0 || y != 0).then_some((x as f32, y as f32));
+                self.open_at(Win::Panel, at)
+            }
+            Action::ToggleAutostart => {
+                let want = !self.autostart;
+                let r = crate::autostart::set(want);
+                self.autostart = crate::autostart::enabled();
+                self.tray.update(self.summary());
+                Task::done(Message::Done(r.map(|()| {
+                    if want { "Bonfire starts with the system" } else { "Bonfire no longer starts with the system" }
+                        .to_string()
+                })))
+            }
             Action::Conflicts => self.open(Win::Sync),
             Action::NewGames => self.open(Win::NewGames),
             Action::Dashboard | Action::DashboardBrowser => {
@@ -674,13 +736,134 @@ impl Desk {
         .spacing(6)
         .align_y(Alignment::Center);
 
+        let col = col.push(
+            checkbox(self.autostart)
+                .label("Start Bonfire with the system")
+                .text_size(13)
+                .on_toggle(|_| Message::Tray(Action::ToggleAutostart)),
+        );
+        let hints = text(
+            "B back up all · P pause · S scan · C checkpoint · R your devices · N new games · D dashboard · Esc close",
+        )
+        .size(11)
+        .color(theme::MUTED);
+
         column![
             scrollable(col.padding(iced::Padding { right: 10.0, ..Default::default() })).height(Length::Fill),
             rule::horizontal(1),
-            actions
+            actions,
+            hints
         ]
         .spacing(10)
         .into()
+    }
+
+    /// Keyboard shortcuts. Esc closes the window it was pressed in.
+    fn on_key(&mut self, id: window::Id, key: &Key, mods: keyboard::Modifiers) -> Task<Message> {
+        if mods.control() || mods.alt() || mods.logo() {
+            return Task::none();
+        }
+        if let Key::Named(Named::Escape) = key {
+            return window::close(id);
+        }
+        let Key::Character(c) = key else { return Task::none() };
+        let running = self.snap.status.running_games.clone();
+        match (self.windows.get(&id), c.to_lowercase().as_str()) {
+            (Some(Win::Panel), "b") => self.on_action(Action::BackupAll),
+            (Some(Win::Panel), "p") => self.on_action(Action::TogglePause),
+            (Some(Win::Panel), "s") => self.on_action(Action::Scan),
+            (Some(Win::Panel), "d") => self.on_action(Action::Dashboard),
+            (Some(Win::Panel), "c") if running.len() == 1 => Task::done(Message::Checkpoint(Some(running[0]))),
+            (_, "r") => self.open(Win::Sync),
+            (_, "n") if !self.snap.new_games.is_empty() => self.open(Win::NewGames),
+            _ => Task::none(),
+        }
+    }
+
+    /// `BONFIRE_DESK_SELFTEST=1`: drive the app through the same channel the tray uses and
+    /// check the engine answered — on every OS CI runs. `…_AUTOSTART=1` also turns
+    /// "start with the system" on and off for real; `…_TRAY=required` fails without a tray.
+    fn selftest(&mut self, step: u8) -> Task<Message> {
+        let wait = |ms: u64, next: u8| {
+            Task::perform(tokio::time::sleep(Duration::from_millis(ms)), move |_| Message::SelfTest(next))
+        };
+        let mut check = |ok: bool, what: &str| {
+            println!("selftest: {} {what}", if ok { "ok  " } else { "FAIL" });
+            if !ok && let Some(f) = self.selftest.as_mut() {
+                f.push(what.to_string());
+            }
+        };
+        match step {
+            0 => {
+                check(self.loaded && self.online, "the companion reached the engine");
+                let _ = self.tx.send(Action::TogglePause);
+                wait(2500, 1)
+            }
+            1 => {
+                check(self.snap.status.paused, "tray: pause reached the engine");
+                let _ = self.tx.send(Action::TogglePause);
+                wait(2500, 2)
+            }
+            2 => {
+                check(!self.snap.status.paused, "tray: resume reached the engine");
+                let _ = self.tx.send(Action::Panel);
+                let _ = self.tx.send(Action::Conflicts);
+                let _ = self.tx.send(Action::NewGames);
+                wait(3000, 3)
+            }
+            3 => {
+                for (w, name) in
+                    [(Win::Panel, "quick panel"), (Win::Sync, "devices window"), (Win::NewGames, "new-games window")]
+                {
+                    check(self.windows.values().any(|x| *x == w), &format!("tray: the {name} opened"));
+                }
+                let game = self.snap.games.iter().find(|g| g.save_count > 0 && g.tracked).map(|g| g.id);
+                check(game.is_some(), "a game to checkpoint");
+                self.toast = None;
+                let t = game.map_or_else(Task::none, |g| Task::done(Message::Checkpoint(Some(g))));
+                Task::batch([t, wait(3500, 4)])
+            }
+            4 => {
+                let ok = self.toast.as_ref().is_some_and(|(t, bad)| !bad && t.contains("Checkpoint"));
+                check(ok, &format!("checkpoint saved ({:?})", self.toast));
+                // A click on the icon closes the open panel.
+                let _ = self.tx.send(Action::PanelAt(400, 300));
+                wait(1500, 5)
+            }
+            5 => {
+                check(!self.windows.values().any(|x| *x == Win::Panel), "tray: a click on the icon closes the panel");
+                let _ = self.tx.send(Action::PanelAt(400, 300));
+                wait(2500, 6)
+            }
+            6 => {
+                check(
+                    self.windows.values().any(|x| *x == Win::Panel),
+                    "tray: a click on the icon opens the panel there",
+                );
+                if std::env::var_os("BONFIRE_DESK_SELFTEST_AUTOSTART").is_some() {
+                    let before = crate::autostart::enabled();
+                    let on = crate::autostart::set(true).is_ok() && crate::autostart::enabled();
+                    check(on, "autostart: turned on");
+                    let off = crate::autostart::set(false).is_ok() && !crate::autostart::enabled();
+                    check(off, "autostart: turned off");
+                    let _ = crate::autostart::set(before);
+                }
+                let tray_needed = std::env::var("BONFIRE_DESK_SELFTEST_TRAY").is_ok_and(|v| v == "required");
+                println!("selftest: tray icon {}", if self.tray.available() { "created" } else { "not available" });
+                if tray_needed {
+                    check(self.tray.available(), "the system tray icon was created");
+                }
+                let failed = self.selftest.take().unwrap_or_default();
+                if failed.is_empty() {
+                    println!("selftest: PASSED");
+                    iced::exit()
+                } else {
+                    println!("selftest: FAILED ({})", failed.join("; "));
+                    std::process::exit(1);
+                }
+            }
+            _ => Task::none(),
+        }
     }
 
     fn banner_row(&self, msg: String, label: &'static str, a: Action, tint: iced::Color) -> Element<'_, Message> {
@@ -906,6 +1089,17 @@ fn time_now() -> bonfire_core::util::OffsetDateTime {
     bonfire_core::util::OffsetDateTime::now_utc()
 }
 
+/// Where the panel goes for a tray click at physical `(x, y)`: centred on the icon, below
+/// it when the icon is at the top of the screen (macOS, most Linux bars), above it otherwise
+/// (Windows' taskbar), never off the left or top edge.
+pub fn place(size: iced::Size, x: f32, y: f32, scale: f32) -> iced::Point {
+    let s = if scale > 0.0 { scale } else { 1.0 };
+    let (lx, ly) = (x / s, y / s);
+    let px = (lx - size.width / 2.0).max(8.0);
+    let py = if ly < 300.0 { ly + 12.0 } else { (ly - size.height - 12.0).max(8.0) };
+    iced::Point::new(px, py)
+}
+
 fn platform() -> window::settings::PlatformSpecific {
     #[cfg(target_os = "linux")]
     {
@@ -914,5 +1108,23 @@ fn platform() -> window::settings::PlatformSpecific {
     #[cfg(not(target_os = "linux"))]
     {
         window::settings::PlatformSpecific::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::place;
+
+    #[test]
+    fn panel_goes_next_to_the_tray_icon() {
+        let size = iced::Size::new(430.0, 660.0);
+        // Windows taskbar at the bottom of a 1080p screen, 150 % scaling: above the icon.
+        let p = place(size, 2700.0, 1600.0, 1.5);
+        assert_eq!((p.x, p.y), (1800.0 - 215.0, 1600.0 / 1.5 - 660.0 - 12.0));
+        // macOS menu bar at the top: below it.
+        let p = place(size, 3000.0, 20.0, 2.0);
+        assert_eq!((p.x, p.y), (1500.0 - 215.0, 10.0 + 12.0));
+        // Never off the left edge.
+        assert_eq!(place(size, 5.0, 5.0, 1.0).x, 8.0);
     }
 }

@@ -12,6 +12,9 @@ use crate::api::TraySummary;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
     Panel,
+    /// The tray icon was clicked here (screen pixels; `0, 0` when the system doesn't say).
+    PanelAt(i32, i32),
+    ToggleAutostart,
     Dashboard,
     DashboardBrowser,
     BackupAll,
@@ -81,8 +84,8 @@ mod imp {
         fn tool_tip(&self) -> ksni::ToolTip {
             ksni::ToolTip { title: "Bonfire".into(), description: status_line(&self.summary), ..Default::default() }
         }
-        fn activate(&mut self, _x: i32, _y: i32) {
-            let _ = self.tx.send(Action::Panel);
+        fn activate(&mut self, x: i32, y: i32) {
+            let _ = self.tx.send(Action::PanelAt(x, y));
         }
         fn menu(&self) -> Vec<MenuItem<Self>> {
             let s = &self.summary;
@@ -110,6 +113,17 @@ mod imp {
                 .into(),
             );
             m.push(self.item("Scan for games", Action::Scan));
+            m.push(
+                CheckmarkItem {
+                    label: "Start with the system".into(),
+                    checked: s.autostart,
+                    activate: Box::new(|t: &mut Self| {
+                        let _ = t.tx.send(Action::ToggleAutostart);
+                    }),
+                    ..Default::default()
+                }
+                .into(),
+            );
             if s.conflicts + s.remote_newer > 0 {
                 m.push(MenuItem::Separator);
                 m.push(self.item(
@@ -183,6 +197,7 @@ mod imp {
         status: MenuItem,
         checkpoint: MenuItem,
         pause: CheckMenuItem,
+        autostart: CheckMenuItem,
         conflicts: MenuItem,
         new_games: MenuItem,
     }
@@ -197,6 +212,8 @@ mod imp {
     fn id(a: Action) -> &'static str {
         match a {
             Action::Panel => "panel",
+            Action::PanelAt(..) => "panel-at",
+            Action::ToggleAutostart => "autostart",
             Action::Dashboard => "dashboard",
             Action::DashboardBrowser => "browser",
             Action::BackupAll => "backup",
@@ -217,6 +234,7 @@ mod imp {
             Action::BackupAll,
             Action::Checkpoint,
             Action::TogglePause,
+            Action::ToggleAutostart,
             Action::Scan,
             Action::Conflicts,
             Action::NewGames,
@@ -233,6 +251,8 @@ mod imp {
             let status = MenuItem::new("Bonfire", false, None);
             let checkpoint = item(Action::Checkpoint, "Checkpoint the running game");
             let pause = CheckMenuItem::with_id(id(Action::TogglePause), "Pause automatic backups", true, false, None);
+            let autostart =
+                CheckMenuItem::with_id(id(Action::ToggleAutostart), "Start with the system", true, false, None);
             let conflicts = item(Action::Conflicts, "Resolve sync issues…");
             let new_games = item(Action::NewGames, "New games found…");
             let menu = Menu::new();
@@ -248,6 +268,7 @@ mod imp {
                 &item(Action::BackupAll, "Back up all now"),
                 &pause,
                 &item(Action::Scan, "Scan for games"),
+                &autostart,
                 &conflicts,
                 &new_games,
                 &PredefinedMenuItem::separator(),
@@ -260,8 +281,14 @@ mod imp {
                 }
             }));
             TrayIconEvent::set_event_handler(Some(move |e: TrayIconEvent| {
-                if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
-                    let _ = tx.send(Action::Panel);
+                if let TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    position,
+                    ..
+                } = e
+                {
+                    let _ = tx.send(Action::PanelAt(position.x as i32, position.y as i32));
                 }
             }));
             let mut b =
@@ -277,7 +304,8 @@ mod imp {
                     conflicts.set_enabled(false);
                     new_games.set_enabled(false);
                     NATIVE.with(|n| {
-                        *n.borrow_mut() = Some(Native { icon, status, checkpoint, pause, conflicts, new_games })
+                        *n.borrow_mut() =
+                            Some(Native { icon, status, checkpoint, pause, autostart, conflicts, new_games })
                     });
                 }
                 Err(e) => tracing::warn!("no system tray available ({e})"),
@@ -297,6 +325,7 @@ mod imp {
                 n.status.set_text(&line);
                 let _ = n.icon.set_tooltip(Some(format!("Bonfire — {line}")));
                 n.pause.set_checked(s.paused);
+                n.autostart.set_checked(s.autostart);
                 match s.running.as_slice() {
                     [one] => {
                         n.checkpoint.set_text(format!("Checkpoint {one} now"));

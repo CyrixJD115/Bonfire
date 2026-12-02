@@ -133,7 +133,7 @@ impl Manifest {
         self.entries.is_empty()
     }
 
-    fn from_entries(entries: Vec<Entry>) -> Manifest {
+    pub fn from_entries(entries: Vec<Entry>) -> Manifest {
         let mut m = Manifest { entries, ..Manifest::default() };
         for (i, e) in m.entries.iter().enumerate() {
             m.by_name.insert(e.name.clone(), i);

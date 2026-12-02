@@ -171,9 +171,17 @@ pub fn scan_legendary() -> Found {
     found
 }
 
+/// Where the Epic Games Launcher keeps its install manifests (`%ProgramData%`).
+pub fn epic_manifest_dir() -> PathBuf {
+    std::env::var_os("ProgramData")
+        .filter(|v| !v.is_empty())
+        .map_or_else(|| PathBuf::from("C:/ProgramData"), PathBuf::from)
+        .join("Epic/EpicGamesLauncher/Data/Manifests")
+}
+
 pub fn scan_epic_windows() -> Found {
     let mut found = Found::new(Launcher::Epic, true);
-    let dir = PathBuf::from("C:/ProgramData/Epic/EpicGamesLauncher/Data/Manifests");
+    let dir = epic_manifest_dir();
     let Ok(rd) = std::fs::read_dir(&dir) else { return found };
     found.root(&dir);
     for item in rd.filter_map(Result::ok).map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "item")) {
@@ -195,42 +203,38 @@ pub fn scan_epic_windows() -> Found {
     found
 }
 
+/// GOG Galaxy's installed games (`HKLM\SOFTWARE\[WOW6432Node\]GOG.com\Games\<id>`).
 pub fn scan_gog_windows() -> Found {
+    #[cfg_attr(not(windows), allow(unused_mut))]
     let mut found = Found::new(Launcher::Gog, true);
-    if !cfg!(windows) {
-        return found;
-    }
-    let Ok(out) =
-        std::process::Command::new("reg").args(["query", r"HKLM\SOFTWARE\WOW6432Node\GOG.com\Games", "/s"]).output()
-    else {
-        return found;
-    };
-    found.status.detected = out.status.success();
-    let text = String::from_utf8_lossy(&out.stdout);
-    let mut current: Vec<(String, String)> = Vec::new();
-    let flush = |cur: &mut Vec<(String, String)>, found: &mut Found| {
-        let get = |k: &str| cur.iter().find(|(n, _)| n.eq_ignore_ascii_case(k)).map(|(_, v)| v.clone());
-        if let (Some(id), Some(name)) = (get("gameID"), get("gameName")) {
-            found.games.push(Detected {
-                key: format!("gog:{id}"),
-                title: name,
-                launcher: Some(Launcher::Gog),
-                store_id: id,
-                platform: "windows".into(),
-                install_dir: get("path").map(PathBuf::from),
-                ..Detected::default()
-            });
-        }
-        cur.clear();
-    };
-    for line in text.lines() {
-        if line.starts_with("HKEY_") {
-            flush(&mut current, &mut found);
-        } else if let Some((name, rest)) = line.trim().split_once("REG_SZ") {
-            current.push((name.trim().to_string(), rest.trim().to_string()));
+    #[cfg(windows)]
+    {
+        use winreg::RegKey;
+        use winreg::enums::HKEY_LOCAL_MACHINE;
+        let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
+        for root in [r"SOFTWARE\WOW6432Node\GOG.com\Games", r"SOFTWARE\GOG.com\Games"] {
+            let Ok(games) = hklm.open_subkey(root) else { continue };
+            found.status.detected = true;
+            for sub in games.enum_keys().filter_map(std::result::Result::ok) {
+                let Ok(k) = games.open_subkey(&sub) else { continue };
+                let get = |name: &str| k.get_value::<String, _>(name).ok().filter(|v| !v.is_empty());
+                let id = get("gameID").unwrap_or_else(|| sub.clone());
+                let Some(name) = get("gameName") else { continue };
+                if found.games.iter().any(|g| g.store_id == id) {
+                    continue;
+                }
+                found.games.push(Detected {
+                    key: format!("gog:{id}"),
+                    title: name,
+                    launcher: Some(Launcher::Gog),
+                    store_id: id,
+                    platform: "windows".into(),
+                    install_dir: get("path").map(PathBuf::from),
+                    ..Detected::default()
+                });
+            }
         }
     }
-    flush(&mut current, &mut found);
     found
 }
 

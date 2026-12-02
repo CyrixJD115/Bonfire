@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use super::Found;
+use super::{Found, emusplit};
 use crate::model::{Detected, Launcher, Origin, SaveCandidate};
 use crate::paths::{config_home, data_home, documents, flatpak_home, home};
 
@@ -136,21 +136,29 @@ fn presets() -> Vec<Preset> {
     ]
 }
 
-/// Per-title games for emulators that keep every game's saves in one folder.
-fn split(id: &str, base: &std::path::Path) -> Vec<Detected> {
-    use super::emusplit;
+/// Per-title games for emulators that keep every game's saves in one folder, and what the
+/// titles don't cover (shared memory cards, save states by id) — that stays with the emulator.
+fn split(id: &str, base: &std::path::Path) -> emusplit::Split {
     match id {
-        "retroarch" => emusplit::retroarch(base),
+        "retroarch" => emusplit::Split::titles(emusplit::retroarch(base)),
         "dolphin" => emusplit::dolphin(base),
-        "ppsspp" => emusplit::sfo_games(
+        "ppsspp" => emusplit::Split::titles(emusplit::sfo_games(
             "ppsspp",
             "PPSSPP",
             base,
             &base.join("PSP/SAVEDATA"),
             Some(&base.join("PSP/PPSSPP_STATE")),
-        ),
-        "rpcs3" => emusplit::sfo_games("rpcs3", "RPCS3", base, &base.join("dev_hdd0/home/00000001/savedata"), None),
-        _ => Vec::new(),
+        )),
+        "rpcs3" => emusplit::Split::titles(emusplit::sfo_games(
+            "rpcs3",
+            "RPCS3",
+            base,
+            &base.join("dev_hdd0/home/00000001/savedata"),
+            None,
+        )),
+        "pcsx2" => emusplit::pcsx2(base),
+        "duckstation" => emusplit::duckstation(base),
+        _ => emusplit::Split::default(),
     }
 }
 
@@ -175,40 +183,25 @@ pub fn scan(split_titles: bool) -> Found {
             found.root(b);
         }
         if split_titles && let Some(base) = &install {
-            let titles = split(p.id, base);
-            if !titles.is_empty() {
-                // What the titles don't cover stays with the emulator: Dolphin's raw memory
-                // cards and save states.
-                if p.id == "dolphin" {
-                    let mut rest: Vec<SaveCandidate> = std::fs::read_dir(base.join("GC"))
-                        .into_iter()
-                        .flatten()
-                        .filter_map(Result::ok)
-                        .map(|e| e.path())
-                        .filter(|f| f.extension().is_some_and(|e| e.eq_ignore_ascii_case("raw")))
-                        .map(|path| SaveCandidate { path, origin: Origin::Launcher, tags: vec!["save".into()] })
-                        .collect();
-                    if base.join("StateSaves").is_dir() {
-                        rest.push(SaveCandidate {
-                            path: base.join("StateSaves"),
-                            origin: Origin::Launcher,
-                            tags: vec!["save".into()],
-                        });
-                    }
-                    if !rest.is_empty() {
-                        found.games.push(Detected {
-                            key: format!("emu:{}", p.id),
-                            title: format!("{} — memory cards and states", p.name),
-                            launcher: Some(Launcher::Emulator),
-                            store_id: p.id.into(),
-                            platform: crate::util::os_name().into(),
-                            install_dir: install.clone(),
-                            saves: rest,
-                            ..Detected::default()
-                        });
-                    }
+            let parts = split(p.id, base);
+            if !parts.titles.is_empty() {
+                if !parts.rest.is_empty() {
+                    found.games.push(Detected {
+                        key: format!("emu:{}", p.id),
+                        title: format!("{} — shared cards and states", p.name),
+                        launcher: Some(Launcher::Emulator),
+                        store_id: p.id.into(),
+                        platform: crate::util::os_name().into(),
+                        install_dir: install.clone(),
+                        saves: parts
+                            .rest
+                            .into_iter()
+                            .map(|path| SaveCandidate { path, origin: Origin::Launcher, tags: vec!["save".into()] })
+                            .collect(),
+                        ..Detected::default()
+                    });
                 }
-                found.games.extend(titles);
+                found.games.extend(parts.titles);
                 continue;
             }
         }

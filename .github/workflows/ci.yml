@@ -62,6 +62,9 @@ jobs:
         run: cargo clippy --workspace --all-targets
       - name: Tests (engine, server, CLI)
         run: cargo test -p bonfire-core -p bonfire-server -p bonfire
+        env:
+          # Windows: install a fake Epic and GOG Galaxy game machine-wide (ephemeral runner).
+          BONFIRE_CI_SYSTEM_TESTS: "1"
       - name: Desktop companion (iced)
         run: cargo test -p bonfire-desk && cargo build --release -p bonfire-desk
       - uses: actions/upload-artifact@v4
@@ -96,7 +99,7 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y xvfb dbus-x11 xauth libxkbcommon-x11-0
       - name: Build
-        run: cargo build -p bonfire-desk --examples --bins
+        run: cargo build -p bonfire -p bonfire-desk --examples --bins
       - name: Demo install
         run: cargo run -p bonfire-desk --example demo -- "$RUNNER_TEMP/demo"
       - name: Open every window on this OS and capture it
@@ -112,6 +115,32 @@ jobs:
             test -s "$out" || { echo "no screenshot of the $w window"; exit 1; }
             echo "captured $out"
           done
+      - name: CLI against a running Bonfire (one engine per install)
+        run: |
+          home="$RUNNER_TEMP/demo"
+          ./target/debug/bonfire --home "$home" serve --port 0 --no-scan --no-watch > serve.log 2>&1 &
+          for i in $(seq 1 60); do [ -f "$home/data/runtime.json" ] && break; sleep 1; done
+          cat "$home/data/runtime.json"
+          # A second engine on the same install is refused.
+          if ./target/debug/bonfire --home "$home" serve --port 0 --no-scan --no-watch; then
+            echo "a second serve started"; exit 1
+          fi
+          # The CLI hands the checkpoint to the running one.
+          ./target/debug/bonfire --home "$home" checkpoint "DARK SOULS III" --note "from CI"
+          ./target/debug/bonfire --home "$home" backups "DARK SOULS III" | tee backups.txt
+          grep -q '"from CI"' backups.txt
+          if [ "$RUNNER_OS" = "Windows" ]; then taskkill //F //IM bonfire.exe; else kill %1; fi
+          sleep 2
+      - name: Drive the companion through its tray actions (self-test)
+        run: |
+          wrap=""
+          if [ "$RUNNER_OS" = "Linux" ]; then wrap="xvfb-run -a dbus-run-session --"; fi
+          # Windows and macOS must show a real tray icon; Xvfb has no tray host.
+          tray=""
+          if [ "$RUNNER_OS" != "Linux" ]; then tray="required"; fi
+          BONFIRE_CONFIG_DIR="$RUNNER_TEMP/demo/config" BONFIRE_DATA_DIR="$RUNNER_TEMP/demo/data" \
+            BONFIRE_DESK_SELFTEST=1 BONFIRE_DESK_SELFTEST_AUTOSTART=1 BONFIRE_DESK_SELFTEST_TRAY=$tray \
+            $wrap ./target/debug/bonfire-desk
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -206,7 +206,13 @@ others become clients: the Tauri app opens only its window onto that URL (`dashb
 engine when nothing else does, connects otherwise, and takes over when its host exits. Its
 tray is a StatusNotifierItem over D-Bus on Linux (`ksni`, works on Wayland bars without GTK)
 and `tray-icon` on Windows/macOS. The GUI crate is a workspace member but not a default
-member, so headless builds and Docker never compile it.
+member, so headless builds and Docker never compile it. "Start with the system" writes an XDG
+autostart entry (Linux), the `Run` key (Windows) or a LaunchAgent (macOS). A click on the tray
+icon toggles the panel next to it (tray coordinates are physical pixels, corrected with the
+window's scale once open; Wayland gives none, so it is centred there).
+`BONFIRE_DESK_SELFTEST=1` drives the app through the tray's own action channel and checks the
+engine's answers; CI runs it on Linux, Windows and macOS (with a real tray icon required on the
+latter two, and autostart switched on and off for real).
 
 ## ADR-019: End-to-end encrypted uploads
 Status: accepted (2026-12-01)
@@ -268,7 +274,11 @@ Decision: with `scan.split_emulator_saves` (default on), RetroArch (per ROM name
 states, per-core subfolders), Dolphin (Wii titles via `banner.bin`, GameCube GCI saves grouped
 by game id with the title from the save comment), PPSSPP and RPCS3 (save folders grouped by
 the 9-character game id, title from `PARAM.SFO`) become one game per title (`emu:<emu>:<id>`)
-sharing the emulator's folders, told apart by include globs. The fingerprint now honours
+sharing the emulator's folders, told apart by include globs. Added later: PCSX2 folder memory
+cards (one folder per save, named `<region><serial>…`; grouped by serial, title from the save's
+`icon.sys` in Shift-JIS with full-width letters narrowed; states `<serial> (<crc>).NN.p2s`) and
+DuckStation per-game cards (`<title>_N.mcd`). What titles don't cover — raw PCSX2 cards,
+DuckStation shared cards and states, Dolphin raw cards and states — stays with the emulator. The fingerprint now honours
 include/exclude globs, so one title's change does not mark the others as changed. What titles
 don't cover (Dolphin raw memory cards and states) stays with the emulator entry.
 

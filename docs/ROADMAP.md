@@ -89,12 +89,22 @@ Everything the previous "Next" list held, plus:
 - **CLI**: `checkpoint`, `move-backups`, `conflicts`, `resolve`, `reminders`, `e2e`, `peers`,
   `peer-add`, `replicate`.
 
+## Added since
+
+- **Companion**: "Start with the system" (panel checkbox and tray menu; XDG autostart, the
+  Windows `Run` key, a macOS LaunchAgent), keyboard shortcuts in its windows (B, P, S, C, R, N,
+  D, Esc), and a tray click that toggles the panel next to the icon (X11, Windows, macOS).
+- **PCSX2 and DuckStation** saves split per title.
+- **Closer to hands-on Windows and macOS**: CI on real Windows and macOS runners now drives the
+  companion through its tray actions with a real tray icon required, switches autostart on and
+  off, installs a real Epic manifest and GOG Galaxy registry entry and checks their saves are
+  found on the Windows host, and runs the CLI against a running Bonfire on every OS.
+- GOG Galaxy is read through the registry API (both registry views); Epic manifests from
+  `%ProgramData%`. `bonfire serve` stops cleanly on SIGTERM (`docker stop`).
+
 ## Next
 
-- **Hands-on Windows and macOS use**: CI runs every test on real Windows and macOS runners
-  (including a real Windows-registry round trip) and opens the companion's windows there; a
-  person has not yet used the tray, or real Epic and GOG Galaxy installs, on those systems.
-- **Companion polish**: a tray popover placed at the icon (Wayland gives windows no
-  position), keyboard shortcuts inside the panel, and an installer that sets up autostart
-  (today: `packaging/linux/` has a `.desktop` file and a systemd user service).
-- **Per-title saves for more emulators** (PCSX2 folder memory cards, DuckStation per-game cards).
+- **A person on Windows and macOS**: everything up to the click itself runs in CI; a human
+  has not yet clicked the tray icon there or used real Epic / GOG Galaxy downloads.
+- **Placing the panel on Wayland**: the protocol gives a tray click no position (a layer-shell
+  popup could, where the compositor supports it).

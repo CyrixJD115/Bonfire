@@ -145,7 +145,7 @@ pub struct Scan {
     /// Extra Wine prefixes to look for Windows saves in (matched by Ludusavi title).
     pub extra_wine_prefixes: Vec<String>,
     /// One game per title for emulators that keep every game's saves in one folder
-    /// (RetroArch, Dolphin, PPSSPP, RPCS3) instead of one source per emulator.
+    /// (RetroArch, Dolphin, PPSSPP, RPCS3, PCSX2, DuckStation) instead of one source per emulator.
     pub split_emulator_saves: bool,
     /// Back up Windows registry keys (Ludusavi `registry` rules) — inside Wine/Proton
     /// prefixes, and the real registry on Windows.

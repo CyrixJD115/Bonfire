@@ -59,7 +59,7 @@ case-insensitive Windows paths inside Wine/Proton prefixes.
 - **Reminders** and **new-game prompts**; **restore to my device** from the hub's web UI.
 - **End-to-end encrypted uploads** and **hub-to-hub replication** (an off-site copy).
 - **Windows registry saves** (inside Proton/Wine prefixes too), **one game per title** for
-  RetroArch, Dolphin, PPSSPP and RPCS3, RecompLauncher's catalog save templates.
+  RetroArch, Dolphin, PPSSPP, RPCS3, PCSX2 and DuckStation, RecompLauncher's catalog save templates.
 - **Artwork picker**, **per-game schedules**, **moving the backup folder** with its backups.
 
 ### New in 0.3
@@ -92,7 +92,8 @@ docker compose up -d                              # setup code is printed in the
 
 # Native companion (tray, notifications, conflicts) — hosts the engine if nothing else runs
 cargo build --release -p bonfire-desk && ./target/release/bonfire-desk --panel
-# autostart on Linux: packaging/linux/bonfire-desk.desktop or bonfire-desk.service
+# "Start Bonfire with the system" is a checkbox in its panel and tray menu
+# keys in its windows: B back up all · P pause · S scan · C checkpoint · R devices · N new games · D dashboard · Esc
 ```
 
 ### CLI
