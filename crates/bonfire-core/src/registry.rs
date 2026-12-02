@@ -99,6 +99,26 @@ pub fn import_restored(engine: &Bonfire, game_id: i64, dests: &[PathBuf]) -> usi
             );
             continue;
         }
+        // Wine keeps the registry in memory and writes it back when its server exits: an
+        // import while it runs would be overwritten. It exits a few seconds after the last
+        // program in the prefix, so wait a little before giving up.
+        if let Some(prefix) = &side.prefix
+            && !wine::wait_until_idle(prefix, std::time::Duration::from_secs(30))
+        {
+            engine.log(
+                "warning",
+                "restore",
+                Some(game_id),
+                &format!(
+                    "Wine is still running in {}'s prefix, so its registry keys were not restored. Close every program \
+                     using it (or run `WINEPREFIX=\"{}\" wineserver -k`) and restore again.",
+                    game.title,
+                    prefix.display()
+                ),
+                serde_json::json!({"prefix": prefix}),
+            );
+            continue;
+        }
         match import_from(&side, d) {
             Ok(k) => n += k,
             Err(e) => engine.log(
@@ -159,6 +179,72 @@ mod wine {
         /// Unescaped key path (`Software\Valve\Steam`).
         pub key: String,
         pub text: String,
+    }
+
+    /// Where a prefix's wineserver keeps its socket: `<tmp>/.wine-<uid>/server-<dev>-<inode>`
+    /// of the prefix folder (`uid`: its owner — Wine refuses prefixes of other users).
+    #[cfg(unix)]
+    pub fn server_dir(prefix: &Path, tmp: &Path) -> Option<PathBuf> {
+        use std::os::unix::fs::MetadataExt;
+        let m = std::fs::metadata(prefix).ok()?;
+        Some(tmp.join(format!(".wine-{}", m.uid())).join(format!("server-{:x}-{:x}", m.dev(), m.ino())))
+    }
+
+    /// Is a wineserver serving this prefix right now?
+    #[cfg(unix)]
+    pub fn server_running_in(prefix: &Path, tmp: &Path) -> bool {
+        // A live server accepts connections; a stale socket file refuses them.
+        let by_socket =
+            server_dir(prefix, tmp).is_some_and(|d| std::os::unix::net::UnixStream::connect(d.join("socket")).is_ok());
+        by_socket || server_process_for(prefix)
+    }
+
+    /// Fallback (Linux): a `wineserver` process whose `WINEPREFIX` is this prefix (Proton
+    /// runs it inside the Steam runtime container, where `/tmp` may differ).
+    #[cfg(target_os = "linux")]
+    fn server_process_for(prefix: &Path) -> bool {
+        let want = prefix.canonicalize().unwrap_or_else(|_| prefix.to_path_buf());
+        let Ok(procs) = std::fs::read_dir("/proc") else { return false };
+        procs.filter_map(std::result::Result::ok).any(|p| {
+            let dir = p.path();
+            let comm = std::fs::read_to_string(dir.join("comm")).unwrap_or_default();
+            if !comm.trim().starts_with("wineserver") {
+                return false;
+            }
+            let env = std::fs::read(dir.join("environ")).unwrap_or_default();
+            env.split(|b| *b == 0).any(|kv| {
+                kv.strip_prefix(b"WINEPREFIX=").is_some_and(|v| {
+                    let p = PathBuf::from(String::from_utf8_lossy(v).trim_end_matches('/'));
+                    p.canonicalize().unwrap_or(p) == want
+                })
+            })
+        })
+    }
+
+    #[cfg(all(unix, not(target_os = "linux")))]
+    fn server_process_for(_prefix: &Path) -> bool {
+        false
+    }
+
+    /// Wait up to `max` for the prefix's wineserver to exit. `true`: nothing runs there.
+    pub fn wait_until_idle(prefix: &Path, max: std::time::Duration) -> bool {
+        #[cfg(unix)]
+        {
+            let tmp = Path::new("/tmp");
+            let start = std::time::Instant::now();
+            while server_running_in(prefix, tmp) {
+                if start.elapsed() >= max {
+                    return false;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(500));
+            }
+            true
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = (prefix, max);
+            true
+        }
     }
 
     pub fn hive_file(prefix: &Path, hive: &str) -> PathBuf {
@@ -454,5 +540,25 @@ mod tests {
         // Wine exports are refused here with a clear message.
         assert!(native::import("; Bonfire registry export (Wine)\n@hive HKCU\n").is_err());
         hkcu.delete_subkey_all(&path).unwrap();
+    }
+
+    /// A live wineserver for a prefix is detected by its socket; a stale socket file is not.
+    #[cfg(unix)]
+    #[test]
+    fn wineserver_socket_detection() {
+        let t = tempfile::tempdir().unwrap();
+        let prefix = t.path().join("pfx");
+        std::fs::create_dir_all(&prefix).unwrap();
+        let tmp = t.path().join("tmp");
+        let dir = wine::server_dir(&prefix, &tmp).unwrap();
+        assert!(dir.to_string_lossy().contains(".wine-"));
+        assert!(!wine::server_running_in(&prefix, &tmp));
+        std::fs::create_dir_all(&dir).unwrap();
+        let listener = std::os::unix::net::UnixListener::bind(dir.join("socket")).unwrap();
+        assert!(wine::server_running_in(&prefix, &tmp));
+        drop(listener);
+        // The socket file stays behind after the server is gone: not running.
+        assert!(dir.join("socket").exists());
+        assert!(!wine::server_running_in(&prefix, &tmp));
     }
 }

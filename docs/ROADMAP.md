@@ -78,6 +78,8 @@ Everything the previous "Next" list held, plus:
 - **Move existing backups** to a new folder (rename or copy-and-verify, progress live).
 - **Windows registry saves** (ADR-020): Wine/Proton prefixes and Windows.
 - **Per-title emulator saves** (ADR-023): RetroArch, Dolphin, PPSSPP, RPCS3.
+- **Registry restores wait for Wine**: an import waits until no `wineserver` serves the prefix
+  (which would write its in-memory registry back over it), or skips the keys with a clear warning.
 - **RecompLauncher catalog save templates** (`cache/pc-catalog.json` `apps[].saves`, published
   by recomplauncher.com).
 - **One engine per install** (ADR-018): the Tauri window, `bonfire serve` and the companion
@@ -89,10 +91,9 @@ Everything the previous "Next" list held, plus:
 
 ## Next
 
-- **Run on real Windows and macOS hardware**: CI builds and tests them; the registry, Epic and
-  GOG Galaxy paths and the native tray have not been used by a person yet.
-- **Registry restore while Wine runs**: imports are refused while the game runs, but a
-  `wineserver` kept alive by another program in the same prefix can still overwrite them.
+- **Hands-on Windows and macOS use**: CI runs every test on real Windows and macOS runners
+  (including a real Windows-registry round trip) and opens the companion's windows there; a
+  person has not yet used the tray, or real Epic and GOG Galaxy installs, on those systems.
 - **Companion polish**: a tray popover placed at the icon (Wayland gives windows no
   position), keyboard shortcuts inside the panel, and an installer that sets up autostart
   (today: `packaging/linux/` has a `.desktop` file and a systemd user service).

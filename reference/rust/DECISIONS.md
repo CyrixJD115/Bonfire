@@ -228,7 +228,12 @@ game in a Wine/Proton prefix the matching key blocks of `user.reg` / `system.reg
 under `Wow6432Node`) are exported verbatim to `<data>/registry/<game>/registry.reg` before
 every backup (rewritten only on change, so dedupe and diffs work), and that file is a save
 location like any other. After a restore it is imported: the keys' blocks in the hive are
-replaced (a `.bonfire-bak` copy of the hive is kept), refused while the game runs. On Windows
+replaced (a `.bonfire-bak` copy of the hive is kept), refused while the game runs. Wine keeps
+the registry in memory and writes the hives back when its `wineserver` exits, so an import also
+waits (up to 30 s) until no wineserver serves the prefix — detected by connecting to its socket
+`/tmp/.wine-<uid>/server-<dev>-<inode>/socket` (a stale socket refuses), and on Linux by a
+`wineserver` process whose `WINEPREFIX` is the prefix (Proton's runs inside the Steam runtime) —
+and otherwise skips the keys with a warning naming `wineserver -k`. On Windows
 the real registry is read and written through `winreg` and exported as JSON. A sidecar
 `keys.json` records the keys and the prefix.
 
