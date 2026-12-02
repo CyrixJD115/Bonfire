@@ -117,7 +117,13 @@ impl Bonfire {
             hash_cache: HashCache::default(),
             steam_info: Mutex::new(None),
         });
-        me.status_mut(|s| s.last_scan_at = me.db.meta("last_scan_at").ok().flatten());
+        let issues = me.db.sync_issues(me.owner).unwrap_or_default();
+        let conflicts = issues.iter().filter(|i| i.state == "conflict").count();
+        me.status_mut(|s| {
+            s.last_scan_at = me.db.meta("last_scan_at").ok().flatten();
+            s.conflicts = conflicts;
+            s.remote_newer = issues.len() - conflicts;
+        });
         Ok(me)
     }
 
@@ -230,13 +236,22 @@ impl Bonfire {
         let mut report =
             ScanReport { manifest_entries: self.manifest().len(), manifest_error, ..ScanReport::default() };
         let mut seen = Vec::new();
+        let mut new_ids = Vec::new();
         for f in &found {
             for d in &f.games {
                 let (id, new) = self.db.upsert_detected(self.owner, d, cfg.backup.track_new_games)?;
-                let existing: Vec<SaveCandidate> = d.saves.iter().filter(|s| s.path.exists()).cloned().collect();
+                let mut existing: Vec<SaveCandidate> = d.saves.iter().filter(|s| s.path.exists()).cloned().collect();
+                if cfg.scan.registry
+                    && let Some(reg) = crate::registry::prepare(self, d)
+                {
+                    existing.push(reg);
+                }
                 self.db.set_scanned_locations(id, &existing)?;
                 report.games += 1;
                 report.new_games += usize::from(new);
+                if new && !existing.is_empty() {
+                    new_ids.push(id);
+                }
                 report.with_saves += usize::from(!existing.is_empty());
                 seen.push(d.key.clone());
             }
@@ -263,6 +278,15 @@ impl Bonfire {
             serde_json::to_value(&report)?,
         );
         self.emit(Live::Library);
+        // The very first scan finds everything: that is not news.
+        if !new_ids.is_empty() && self.db.meta("first_scan_done")?.is_some() {
+            self.emit(Live::NewGames { ids: new_ids });
+        }
+        if self.db.meta("first_scan_done")?.is_none() {
+            // Games found from here on are "new" for the new-games prompt.
+            self.db.set_meta("new_games_seen_at", &util::now_iso())?;
+        }
+        self.db.set_meta("first_scan_done", "1")?;
         Ok(report)
     }
 
@@ -384,7 +408,16 @@ impl Bonfire {
 
     fn backup_blocking(&self, game_id: i64, trigger: &str, force: bool) -> Result<BackupOutcome> {
         let cfg = self.config();
+        if self.status().moving.is_some() {
+            return Err(Error::Conflict("backups are being moved to a new folder; try again when that is done".into()));
+        }
         let game = self.game(game_id)?;
+        // Registry keys are exported to a file before every backup (only rewritten on change).
+        if cfg.scan.registry
+            && let Err(e) = crate::registry::refresh_export(self, &game)
+        {
+            tracing::warn!("registry export of {}: {e}", game.title);
+        }
         self.db.refresh_locations(game_id)?;
         let mut roots: Vec<PathBuf> = self
             .db
@@ -405,7 +438,7 @@ impl Bonfire {
         if roots.is_empty() {
             return Ok(outcome("no_saves", None, format!("No save files found for {}", game.title)));
         }
-        let fingerprint = util::fingerprint(&roots);
+        let fingerprint = util::fingerprint_filtered(&roots, &game.include, &game.exclude);
         let last = self.db.latest_backup(game_id, &self.device_id)?;
         if !force
             && cfg.backup.skip_unchanged
@@ -420,6 +453,7 @@ impl Bonfire {
         }
         let files = manifest::collect(&roots, &game.include, &game.exclude, &self.hash_cache)?;
         let data_hash = manifest::data_hash(&files);
+        let sync_hash = manifest::sync_hash(&files, &roots);
         // Same bytes with new timestamps (games rewrite saves on load/quit): nothing to keep.
         if !force
             && cfg.backup.skip_unchanged
@@ -494,8 +528,15 @@ impl Bonfire {
             note: "",
             source: "local",
             data_hash: &data_hash,
+            encrypted: false,
+            origin_hub: "",
+            sync_hash: &sync_hash,
+            parent_hash: &self.db.sync_state(game_id)?.map(|s| s.base_hash).unwrap_or_default(),
         })?;
         self.db.insert_backup_files(id, &files)?;
+        if trigger != "pre-restore" {
+            crate::sync::local_backup_made(self, game_id, &sync_hash);
+        }
         let pruned = self.apply_retention(game_id)?;
         let b = self.db.backup(id)?;
         let saved = if info.original_size > 0 { 100 - size * 100 / info.original_size.max(1) } else { 0 };
@@ -578,8 +619,11 @@ impl Bonfire {
 
     fn remove_backup_files(&self, b: &Backup) {
         let p = Path::new(&b.path);
-        // Only delete files inside our backup store.
-        if p.starts_with(self.backups_dir()) || p.starts_with(self.paths.data_dir.join("hub")) {
+        // Only delete files inside our backup stores (now and earlier folders, hub uploads).
+        if p.starts_with(self.backups_dir())
+            || p.starts_with(self.paths.data_dir.join("hub"))
+            || self.previous_backup_dirs().iter().any(|d| p.starts_with(d))
+        {
             let _ = std::fs::remove_file(p);
             if let Some(parent) = p.parent() {
                 let _ = std::fs::remove_dir(parent);
@@ -610,6 +654,9 @@ impl Bonfire {
         if !path.exists() {
             return Err(Error::NotFound("the archive file is missing".into()));
         }
+        if b.encrypted {
+            return Err(Error::invalid("an end-to-end encrypted backup cannot be recompressed"));
+        }
         let algorithm = algorithm.to_string();
         let tmp = path.with_extension("recompress.bfr");
         let (p2, t2) = (path.clone(), tmp.clone());
@@ -635,7 +682,7 @@ impl Bonfire {
         let cfg = self.config();
         let (mut n, mut saved) = (0, 0);
         for b in self.db.backups(None, None, 1_000_000)? {
-            if b.compression == cfg.backup.compression && b.level >= cfg.backup.level {
+            if b.encrypted || (b.compression == cfg.backup.compression && b.level >= cfg.backup.level) {
                 continue;
             }
             if let Ok(s) = self.recompress_backup(b.id, &cfg.backup.compression, cfg.backup.level).await
@@ -657,13 +704,35 @@ impl Bonfire {
 
     pub fn backup_info(&self, id: i64) -> Result<(Backup, ArchiveInfo)> {
         let b = self.db.backup(id)?;
-        let p = PathBuf::from(&b.path);
-        if !p.exists() {
+        if !Path::new(&b.path).exists() {
             self.db.set_backup_status(id, "missing", false)?;
             return Err(Error::NotFound(format!("the archive file is missing: {}", b.path)));
         }
-        let info = archive::read(&p)?;
+        let plain = self.open_archive(&b)?;
+        let info = archive::read(plain.path())?;
         Ok((b, info))
+    }
+
+    /// A readable (plain) copy of a backup's archive: the file itself, or — for an end-to-end
+    /// encrypted hub copy — a decrypted temporary file, when this install has the key.
+    pub fn open_archive(&self, b: &Backup) -> Result<PlainArchive> {
+        let path = PathBuf::from(&b.path);
+        if !path.exists() {
+            return Err(Error::NotFound("the archive file is missing".into()));
+        }
+        if !crate::crypto::is_encrypted(&path) {
+            return Ok(PlainArchive::Original(path));
+        }
+        let key = self.config().hub.e2e_key;
+        if key.is_empty() {
+            return Err(Error::invalid(
+                "this backup is end-to-end encrypted; only a device with its passphrase can open it",
+            ));
+        }
+        let key = crate::crypto::key_from_hex(&key)?;
+        let tmp = tempfile::Builder::new().prefix("decrypted-").suffix(".bfr").tempfile_in(self.paths.staging_dir())?;
+        crate::crypto::decrypt_file(&path, tmp.path(), &key)?;
+        Ok(PlainArchive::Decrypted(tmp))
     }
 
     pub async fn verify_backup(self: &Arc<Self>, id: i64) -> Result<VerifyInfo> {
@@ -675,6 +744,19 @@ impl Bonfire {
         }
         let expected = b.file_hash.clone();
         let info = tokio::task::spawn_blocking(move || {
+            if crate::crypto::is_encrypted(&path) {
+                // Unreadable here by design: the file hash is what can be checked.
+                let hash = archive::file_hash(&path)?;
+                let ok = expected.is_empty() || hash == expected;
+                return Ok::<_, Error>(VerifyInfo {
+                    ok,
+                    file_hash: hash,
+                    payload_hash: String::new(),
+                    content_hash: String::new(),
+                    content_ok: None,
+                    message: if ok { "end-to-end encrypted; file intact".into() } else { "file hash mismatch".into() },
+                });
+            }
             archive::verify(&path, Some(&expected).filter(|e| !e.is_empty()).map(String::as_str), true)
         })
         .await??;
@@ -722,13 +804,12 @@ impl Bonfire {
     }
 
     fn restore_blocking(&self, b: &Backup, opts: &RestoreOptions) -> Result<RestoreOutcome> {
-        let path = Path::new(&b.path);
-        if !path.exists() {
-            return Err(Error::NotFound("the archive file is missing".into()));
-        }
+        let plain = self.open_archive(b)?;
+        let path = plain.path();
         let info = archive::read(path)?;
         let roots = archive::roots(&info);
-        let dests = self.restore_destinations(b.game_id, &roots, opts.target.as_deref())?;
+        let foreign = b.device_id != self.device_id;
+        let dests = self.restore_destinations(b.game_id, &roots, opts.target.as_deref(), foreign)?;
         let tmp = tempfile::Builder::new().prefix("restore-").tempdir_in(self.paths.staging_dir())?;
         let files = archive::extract(path, tmp.path(), opts.files.clone())?;
         let mut restored = 0;
@@ -751,6 +832,7 @@ impl Bonfire {
             }
         }
         drop(files);
+        let registry_keys = crate::registry::import_restored(self, b.game_id, &dests);
         self.db.refresh_locations(b.game_id)?;
         let where_ = dests.iter().map(|d| d.to_string_lossy().into_owned()).collect::<Vec<_>>();
         self.log(
@@ -761,7 +843,7 @@ impl Bonfire {
                 "Restored {} files of {} from backup #{} ({})",
                 restored, b.game_title, b.generation, b.created_at
             ),
-            json!({"backup_id": b.id, "destinations": where_}),
+            json!({"backup_id": b.id, "destinations": where_, "registry_keys": registry_keys}),
         );
         Ok(RestoreOutcome {
             backup_id: b.id,
@@ -772,8 +854,16 @@ impl Bonfire {
         })
     }
 
-    /// Where each archive root goes on this device.
-    fn restore_destinations(&self, game_id: i64, roots: &[Root], target: Option<&str>) -> Result<Vec<PathBuf>> {
+    /// Where each archive root goes on this device. A backup made on another device maps
+    /// onto this device's save locations for the game (each root to the location whose path
+    /// ends the most like it), so it never writes into that device's folder layout.
+    fn restore_destinations(
+        &self,
+        game_id: i64,
+        roots: &[Root],
+        target: Option<&str>,
+        foreign: bool,
+    ) -> Result<Vec<PathBuf>> {
         if let Some(t) = target {
             let t = util::expand_tilde(Path::new(t.trim()));
             if !t.is_absolute() {
@@ -795,6 +885,9 @@ impl Bonfire {
             .filter(|l| l.enabled && (l.exists || l.origin == Origin::User.as_str()))
             .map(|l| PathBuf::from(l.path))
             .collect();
+        if foreign && !here.is_empty() && roots.len() == here.len() {
+            return Ok(match_by_suffix(roots, &here));
+        }
         let mut out = Vec::new();
         for (i, r) in roots.iter().enumerate() {
             let original = PathBuf::from(&r.path);
@@ -829,7 +922,7 @@ impl Bonfire {
     /// The per-file manifest of a backup (from the database, or the archive for old ones).
     pub fn manifest_of(&self, b: &Backup) -> Result<Vec<FileRecord>> {
         let files = self.db.backup_files(b.id)?;
-        if !files.is_empty() || b.file_count == 0 {
+        if !files.is_empty() || b.file_count == 0 || b.encrypted {
             return Ok(files);
         }
         let p = Path::new(&b.path);
@@ -1082,6 +1175,49 @@ impl Bonfire {
     }
 }
 
+/// Pair archive roots with this device's locations: greedily by the longest common trailing
+/// path (`.../Steam/userdata/1/374320/remote` matches `.../374320/remote`), ties by order.
+fn match_by_suffix(roots: &[Root], here: &[PathBuf]) -> Vec<PathBuf> {
+    let comps = |s: &str| -> Vec<String> {
+        s.replace('\\', "/").split('/').filter(|c| !c.is_empty()).map(str::to_lowercase).collect()
+    };
+    let common = |a: &[String], b: &[String]| a.iter().rev().zip(b.iter().rev()).take_while(|(x, y)| x == y).count();
+    let here_c: Vec<Vec<String>> = here.iter().map(|h| comps(&h.to_string_lossy())).collect();
+    let mut pairs: Vec<(usize, usize, usize)> = Vec::new();
+    for (i, r) in roots.iter().enumerate() {
+        let rc = comps(&r.path);
+        for (j, hc) in here_c.iter().enumerate() {
+            pairs.push((common(&rc, hc), i, j));
+        }
+    }
+    // Best matches first; equal scores keep the original order.
+    pairs.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
+    let mut out: Vec<Option<PathBuf>> = vec![None; roots.len()];
+    let mut used = vec![false; here.len()];
+    for (_, i, j) in pairs {
+        if out[i].is_none() && !used[j] {
+            out[i] = Some(here[j].clone());
+            used[j] = true;
+        }
+    }
+    out.into_iter().enumerate().map(|(i, p)| p.unwrap_or_else(|| here[i].clone())).collect()
+}
+
+/// A readable archive: the backup file itself, or a decrypted temporary copy.
+pub enum PlainArchive {
+    Original(PathBuf),
+    Decrypted(tempfile::NamedTempFile),
+}
+
+impl PlainArchive {
+    pub fn path(&self) -> &Path {
+        match self {
+            PlainArchive::Original(p) => p,
+            PlainArchive::Decrypted(t) => t.path(),
+        }
+    }
+}
+
 /// RAII release of a per-game busy flag.
 struct Claim<'a> {
     engine: &'a Bonfire,
@@ -1109,4 +1245,25 @@ fn copy_file(src: &Path, dst: &Path) -> Result<()> {
     }
     std::fs::rename(&tmp, dst)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod restore_tests {
+    use super::*;
+
+    #[test]
+    fn roots_match_by_trailing_path() {
+        let roots = vec![
+            Root { name: "0".into(), path: "/home/deck/.local/share/Steam/userdata/1/374320/remote".into(), kind: "dir".into() },
+            Root { name: "1".into(), path: "/home/deck/.local/share/Steam/steamapps/compatdata/374320/pfx/drive_c/users/steamuser/AppData/Roaming/DarkSoulsIII".into(), kind: "dir".into() },
+        ];
+        let here = vec![
+            PathBuf::from(
+                "/home/you/.steam/steam/steamapps/compatdata/374320/pfx/drive_c/users/steamuser/AppData/Roaming/DarkSoulsIII",
+            ),
+            PathBuf::from("/home/you/.steam/steam/userdata/99/374320/remote"),
+        ];
+        let got = match_by_suffix(&roots, &here);
+        assert_eq!(got, vec![here[1].clone(), here[0].clone()]);
+    }
 }

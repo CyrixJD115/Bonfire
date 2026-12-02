@@ -60,7 +60,9 @@ export const triggerLabel: Record<string, string> = {
 	schedule: 'Scheduled',
 	'pre-restore': 'Before restore',
 	cli: 'Command line',
-	checkpoint: 'In-game checkpoint'
+	checkpoint: 'In-game checkpoint',
+	'manual-checkpoint': 'Your checkpoint',
+	startup: 'On startup'
 };
 
 /** `3h 12m`, `45m`, `—`. */
@@ -82,7 +84,8 @@ export const originLabel: Record<string, string> = {
 	launcher: 'Launcher',
 	steam_cloud: 'Steam Cloud',
 	steam_autocloud: 'Steam Auto-Cloud',
-	user: 'Added by you'
+	user: 'Added by you',
+	registry: 'Windows registry'
 };
 
 /** Steam Deck compatibility categories (appinfo `steam_deck_compatibility/category`). */

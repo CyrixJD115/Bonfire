@@ -26,6 +26,7 @@ pub const MANIFEST_URL: &str =
 #[serde(default)]
 struct RawEntry {
     files: Option<IndexMap<String, Option<RawRule>>>,
+    registry: Option<IndexMap<String, Option<RawRule>>>,
     #[serde(rename = "installDir")]
     install_dir: Option<IndexMap<String, serde_yaml_ng::Value>>,
     steam: Option<RawId>,
@@ -83,6 +84,9 @@ pub struct Entry {
     pub name: String,
     #[serde(default)]
     pub files: Vec<Rule>,
+    /// Windows registry keys (`HKEY_CURRENT_USER/Software/...`).
+    #[serde(default)]
+    pub registry: Vec<Rule>,
     #[serde(default)]
     pub install_dirs: Vec<String>,
     #[serde(default)]
@@ -178,6 +182,15 @@ impl Manifest {
                     name,
                     files: r
                         .files
+                        .unwrap_or_default()
+                        .into_iter()
+                        .map(|(path, rule)| {
+                            let rule = rule.unwrap_or_default();
+                            Rule { path, tags: rule.tags.unwrap_or_default(), when: rule.when.unwrap_or_default() }
+                        })
+                        .collect(),
+                    registry: r
+                        .registry
                         .unwrap_or_default()
                         .into_iter()
                         .map(|(path, rule)| {
@@ -402,6 +415,22 @@ fn host_pass() -> Pass {
 }
 
 impl Entry {
+    /// Registry keys of this entry for a Windows game (in a prefix, or on Windows itself).
+    pub fn registry_keys(&self, store: Option<&str>, include_config: bool) -> Vec<String> {
+        self.registry
+            .iter()
+            .filter(|r| r.tags.is_empty() || r.tags.iter().any(|t| t == "save" || (include_config && t == "config")))
+            .filter(|r| {
+                r.when.is_empty()
+                    || r.when.iter().any(|w| {
+                        w.os.as_deref().is_none_or(|os| os == "windows")
+                            && w.store.as_deref().is_none_or(|s| store == Some(s))
+                    })
+            })
+            .map(|r| r.path.replace('\\', "/"))
+            .collect()
+    }
+
     /// Save locations of this entry that exist on this machine.
     pub fn resolve(&self, ctx: &Ctx) -> Vec<SaveCandidate> {
         let mut passes = Vec::new();
@@ -593,6 +622,9 @@ Some Alias:
         assert_eq!(m.by_install_dir("dark souls iii").unwrap().name, "DARK SOULS III");
     }
 
+    // Wine/Proton prefixes exist only on Linux and macOS; the gated `pathres` port resolves
+    // their paths with POSIX rules (as the original did), so this case cannot occur on Windows.
+    #[cfg(unix)]
     #[test]
     fn resolves_inside_a_prefix_case_insensitively() {
         let t = tempfile::tempdir().unwrap();
@@ -603,7 +635,7 @@ Some Alias:
         let e = m.by_steam_id(374320).unwrap();
         let found = e.resolve(&Ctx { store: Some("steam".into()), prefix: Some(prefix), ..Ctx::default() });
         assert_eq!(found.len(), 1);
-        assert_eq!(found[0].path, save);
+        assert!(crate::util::same_path(&found[0].path, &save), "{:?} is not {save:?}", found[0].path);
     }
 
     #[test]

@@ -7,6 +7,8 @@ export type LiveMsg =
 	| ({ type: 'event' } & BonfireEvent)
 	| { type: 'game'; id: number }
 	| { type: 'changes'; id: number }
+	| { type: 'sync'; id: number; state: string }
+	| { type: 'new_games'; ids: number[] }
 	| { type: 'library' };
 
 const emptyStatus: EngineStatus = {
@@ -18,7 +20,10 @@ const emptyStatus: EngineStatus = {
 	running_games: [],
 	pending_games: [],
 	paused: false,
-	hub_connected: null
+	hub_connected: null,
+	moving: null,
+	remote_newer: 0,
+	conflicts: 0
 };
 
 class Live {

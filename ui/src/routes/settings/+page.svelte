@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { api, type AuthStatus } from '#lib/api.ts';
-	import { attempt, toasts } from '#lib/live.svelte.ts';
+	import { attempt, live, toasts } from '#lib/live.svelte.ts';
 	import { ago, bytes } from '#lib/format.ts';
 	import Toggle from '#lib/components/Toggle.svelte';
 	import FolderPicker from '#lib/components/FolderPicker.svelte';
 	import AppearancePanel from '#lib/components/AppearancePanel.svelte';
-	import { Bell, Copy, Database, FolderSearch, Gamepad2, KeyRound, Palette, Save, Send, Trash2 } from '@lucide/svelte';
+	import { Bell, BellRing, Copy, Database, FolderInput, FolderSearch, Gamepad2, KeyRound, MonitorSmartphone, Palette, PanelTop, Save, Send, Trash2 } from '@lucide/svelte';
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	let cfg = $state<any>(null);
@@ -48,6 +48,22 @@
 			notifyToken = '';
 		}
 	}
+	/** The folder in the saved settings (what backups use now). */
+	const savedDir = $derived(saved ? (JSON.parse(saved).backup.dir as string) : '');
+	async function moveBackups() {
+		const to = (cfg.backup.dir as string).trim();
+		if (!to || !confirm(`Move every backup to ${to} and use that folder from now on?`)) return;
+		if (await attempt(() => api.post('/storage/move', { dir: to }), 'Moving backups in the background…')) {
+			// The setting switches when the move completes.
+			cfg.backup.dir = savedDir;
+		}
+	}
+	$effect(() => {
+		return live.on((m) => {
+			if (m.type === 'event' && m.kind === 'system' && m.message.startsWith('Moved ')) load();
+		});
+	});
+
 	async function createToken() {
 		const r = await attempt(() => api.post<{ token: string }>('/tokens', { name: tokenName }));
 		if (r) {
@@ -118,7 +134,19 @@
 						<input id="bd" class="input font-mono text-xs" placeholder={storage?.backups_dir} bind:value={cfg.backup.dir} />
 						<button class="btn-secondary" onclick={() => (picker = true)}><FolderSearch size={15} /></button>
 					</div>
-					<p class="mt-1 text-xs text-ash-500">Existing backups stay where they are. {#if storage?.free_bytes}{bytes(storage.free_bytes)} free.{/if}</p>
+					{#if live.status.moving}
+						<div class="mt-2">
+							<p class="mb-1 text-xs text-ash-300">Moving backups: {live.status.moving[0]} of {live.status.moving[1]}…</p>
+							<div class="h-1.5 overflow-hidden rounded-full bg-ash-800"><div class="h-full rounded-full bg-ember-500 transition-all" style="width: {(live.status.moving[0] / Math.max(1, live.status.moving[1])) * 100}%"></div></div>
+						</div>
+					{:else if cfg.backup.dir && cfg.backup.dir !== savedDir}
+						<div class="mt-2 flex flex-wrap items-center gap-2">
+							<button class="btn-primary btn-sm" onclick={moveBackups}><FolderInput size={13} /> Move existing backups there</button>
+							<span class="text-xs text-ash-500">…or just Save to keep old backups where they are (they stay usable).</span>
+						</div>
+					{:else}
+						<p class="mt-1 text-xs text-ash-500">{#if storage?.free_bytes}{bytes(storage.free_bytes)} free.{/if}</p>
+					{/if}
 				</div>
 				<div class="grid gap-4 md:grid-cols-3">
 					<div>
@@ -202,6 +230,81 @@
 
 		<section class="card">
 			<div class="flex items-center gap-2 border-b border-ash-800 px-5 py-3.5">
+				<MonitorSmartphone size={17} class="text-ember-400" />
+				<div>
+					<h2 class="font-semibold">Your other devices</h2>
+					<p class="text-xs text-ash-400">With a hub, Bonfire notices when another of your devices has a newer save — or when the same game changed on two of them.</p>
+				</div>
+			</div>
+			<div class="space-y-3 px-5 py-4">
+				<Toggle bind:checked={cfg.sync.enabled} label="Compare with my other devices" />
+				<Toggle bind:checked={cfg.sync.auto_pull} disabled={!cfg.sync.enabled} label="Take newer saves automatically" hint="Only when nothing changed here since; a safety backup is made first. Off: you are asked." />
+				<div class="max-w-xs">
+					<label class="label" for="sm">Check every (minutes)</label>
+					<input id="sm" type="number" min="1" class="input" bind:value={cfg.sync.check_minutes} disabled={!cfg.sync.enabled} />
+				</div>
+			</div>
+		</section>
+
+		<section class="card">
+			<div class="flex items-center gap-2 border-b border-ash-800 px-5 py-3.5">
+				<BellRing size={17} class="text-ember-400" />
+				<div>
+					<h2 class="font-semibold">Reminders</h2>
+					<p class="text-xs text-ash-400">Nudges on the overview, in the desktop companion and its notifications.</p>
+				</div>
+			</div>
+			<div class="space-y-3 px-5 py-4">
+				<Toggle bind:checked={cfg.reminders.enabled} label="Remind me about unprotected saves" />
+				<div class="grid gap-4 md:grid-cols-3">
+					<div>
+						<label class="label" for="rc">Changed, not backed up for (hours)</label>
+						<input id="rc" type="number" min="0" class="input" bind:value={cfg.reminders.changed_hours} disabled={!cfg.reminders.enabled} />
+					</div>
+					<div>
+						<label class="label" for="ru">Never backed up, found (hours) ago</label>
+						<input id="ru" type="number" min="0" class="input" bind:value={cfg.reminders.unprotected_hours} disabled={!cfg.reminders.enabled} />
+					</div>
+					<div>
+						<label class="label" for="rs">Played, no backup for (days)</label>
+						<input id="rs" type="number" min="0" class="input" bind:value={cfg.reminders.stale_days} disabled={!cfg.reminders.enabled} />
+					</div>
+				</div>
+				<p class="text-xs text-ash-500">0 turns a reminder off. Any game can be snoozed from its reminder.</p>
+			</div>
+		</section>
+
+		<section class="card">
+			<div class="flex items-center gap-2 border-b border-ash-800 px-5 py-3.5">
+				<PanelTop size={17} class="text-ember-400" />
+				<div>
+					<h2 class="font-semibold">Desktop companion</h2>
+					<p class="text-xs text-ash-400">
+						<code>bonfire-desk</code> lives in the system tray: quick status, conflicts, reminders and notifications on this computer.
+					</p>
+				</div>
+			</div>
+			<div class="space-y-3 px-5 py-4">
+				<div class="max-w-xs">
+					<label class="label" for="dash">“Open dashboard” opens</label>
+					<select id="dash" class="input" bind:value={cfg.desktop.dashboard}>
+						<option value="app">The Bonfire window (when installed)</option>
+						<option value="browser">My browser</option>
+					</select>
+				</div>
+				<div class="grid gap-x-6 md:grid-cols-2">
+					<Toggle bind:checked={cfg.desktop.notify_conflicts} label="Conflicts and newer saves" />
+					<Toggle bind:checked={cfg.desktop.notify_reminders} label="Reminders" />
+					<Toggle bind:checked={cfg.desktop.notify_new_games} label="New games found" />
+					<Toggle bind:checked={cfg.desktop.notify_errors} label="Failures" />
+					<Toggle bind:checked={cfg.desktop.notify_game_start} label="When a game starts" />
+					<Toggle bind:checked={cfg.desktop.notify_backups} label="Every backup" />
+				</div>
+			</div>
+		</section>
+
+		<section class="card">
+			<div class="flex items-center gap-2 border-b border-ash-800 px-5 py-3.5">
 				<Bell size={17} class="text-ember-400" />
 				<div>
 					<h2 class="font-semibold">Notifications</h2>
@@ -277,6 +380,8 @@
 			{@render section('Scanning', 'Save locations come from the launchers and the Ludusavi community database.')}
 			<div class="grid gap-4 px-5 py-4 md:grid-cols-2">
 				<Toggle bind:checked={cfg.scan.on_startup} label="Scan when Bonfire starts" />
+				<Toggle bind:checked={cfg.scan.split_emulator_saves} label="One game per title for emulators" hint="RetroArch, Dolphin, PPSSPP and RPCS3 saves become separate games (own history, restore and sync)." />
+				<Toggle bind:checked={cfg.scan.registry} label="Back up Windows registry saves" hint="Games that keep saves in the registry — inside Wine/Proton prefixes, and on Windows." />
 				<div>
 					<label class="label" for="ttl">Refresh the save database every (days)</label>
 					<input id="ttl" type="number" min="1" class="input" bind:value={cfg.scan.manifest_ttl_days} />

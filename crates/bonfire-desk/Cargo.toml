@@ -1,0 +1,42 @@
+[package]
+name = "bonfire-desk"
+description = "Bonfire's native desktop companion: tray, notifications, conflicts and reminders (iced)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "bonfire-desk"
+path = "src/main.rs"
+
+[dependencies]
+bonfire-core = { path = "../bonfire-core" }
+bonfire-server = { path = "../bonfire-server" }
+anyhow = "1.0.105"
+futures-util = "0.3.34"
+iced = { version = "0.14.0", default-features = false, features = ["tiny-skia", "tokio", "x11", "wayland", "crisp", "web-colors", "linux-theme-detection"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+open = "5.4.5"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tokio = { version = "1.54.1", features = ["full"] }
+tokio-tungstenite = "0.28"
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ksni = "0.3.8"
+notify-rust = { version = "4.19.0", default-features = false, features = ["z"] }
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+tray-icon = "0.21"
+notify-rust = "4.19.0"
+
+[dev-dependencies]
+serde_json = "1.0.154"

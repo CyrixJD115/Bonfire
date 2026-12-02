@@ -433,7 +433,6 @@ pub fn playtime(steam_roots: &[PathBuf]) -> HashMap<u64, (i64, i64)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
 
     #[test]
     fn text_vdf() {
@@ -441,6 +440,9 @@ mod tests {
         assert_eq!(v.pointer("/root/apps/620/playtime").and_then(Value::as_str), Some("125"));
     }
 
+    // Wine/Proton prefixes exist only on Linux and macOS; the gated `pathres` port resolves
+    // their paths with POSIX rules (as the original did), so this case cannot occur on Windows.
+    #[cfg(unix)]
     #[test]
     fn autocloud_in_prefix() {
         let t = tempfile::tempdir().unwrap();
@@ -449,10 +451,10 @@ mod tests {
         std::fs::create_dir_all(&save).unwrap();
         std::fs::write(save.join("ER0000.sl2"), b"x").unwrap();
         std::fs::write(save.parent().unwrap().join("GraphicsConfig.xml"), b"x").unwrap();
-        let info = json!({"ufs": {"savefiles": {"0": {"root": "WinAppDataRoaming", "path": "EldenRing/{64BitSteamID}", "pattern": "ER0000.sl2", "platforms": {"1": "Windows"}}}}});
+        let info = serde_json::json!({"ufs": {"savefiles": {"0": {"root": "WinAppDataRoaming", "path": "EldenRing/{64BitSteamID}", "pattern": "ER0000.sl2", "platforms": {"1": "Windows"}}}}});
         let c = autocloud_candidates(&info, None, Some(&prefix));
         assert_eq!(c.len(), 1);
-        assert_eq!(c[0].path, save);
+        assert!(crate::util::same_path(&c[0].path, &save), "{:?} is not {save:?}", c[0].path);
     }
 
     #[test]

@@ -169,3 +169,183 @@ pub async fn fetch_missing(engine: &Arc<Bonfire>) {
         tokio::time::sleep(std::time::Duration::from_millis(150)).await;
     }
 }
+
+// ---- the artwork picker -------------------------------------------------------------
+
+/// One image to choose from.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Candidate {
+    pub url: String,
+    pub thumb: String,
+    pub width: i64,
+    pub height: i64,
+    /// `steam` or `steamgriddb`.
+    pub source: String,
+    pub style: String,
+    pub author: String,
+}
+
+/// Hosts art may be downloaded from (the picker never fetches arbitrary URLs).
+pub fn allowed_url(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else { return false };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or_default().to_ascii_lowercase();
+    if host.contains('@') || host.contains(':') {
+        return false;
+    }
+    ["steamgriddb.com", "steamstatic.com", "akamaihd.net"]
+        .iter()
+        .any(|d| host == *d || host.ends_with(&format!(".{d}")))
+}
+
+fn sgdb_key(engine: &Bonfire) -> Result<String> {
+    let key = engine.config().art.steamgriddb_key.trim().to_string();
+    if key.is_empty() {
+        return Err(Error::invalid("add a SteamGridDB API key in Settings → Artwork to browse more art"));
+    }
+    Ok(key)
+}
+
+async fn sgdb_get(c: &reqwest::Client, key: &str, path: &str) -> Result<Value> {
+    let resp = c.get(format!("https://www.steamgriddb.com/api/v2/{path}")).bearer_auth(key).send().await?;
+    if resp.status() == reqwest::StatusCode::UNAUTHORIZED {
+        return Err(Error::Unauthorized("SteamGridDB rejected the API key".into()));
+    }
+    Ok(resp.json().await.unwrap_or(Value::Null))
+}
+
+/// SteamGridDB games matching a title (to pick the right game when the match was wrong).
+pub async fn search(engine: &Bonfire, query: &str) -> Result<Vec<Value>> {
+    let key = sgdb_key(engine)?;
+    let c = client()?;
+    let v = sgdb_get(&c, &key, &format!("search/autocomplete/{}", urlencode(query.trim()))).await?;
+    Ok(v.get("data")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .map(|g| json!({"id": g.get("id"), "name": g.get("name"), "release_date": g.get("release_date"), "verified": g.get("verified")}))
+        .collect())
+}
+
+/// Images of one kind to choose from: Steam's own (Steam games) and SteamGridDB's (with a
+/// key). `sgdb_game` picks a SteamGridDB game other than the automatic match.
+pub async fn candidates(engine: &Bonfire, game_id: i64, kind: &str, sgdb_game: Option<i64>) -> Result<Vec<Candidate>> {
+    if !KINDS.contains(&kind) {
+        return Err(Error::invalid("kind must be grid, hero, logo or icon"));
+    }
+    let g = engine.game(game_id)?;
+    let c = client()?;
+    let mut out = Vec::new();
+    if let Some(appid) = g.steam_app_id {
+        let file = match kind {
+            "grid" => "library_600x900.jpg",
+            "hero" => "library_hero.jpg",
+            "logo" => "logo.png",
+            _ => "header.jpg",
+        };
+        let url = format!("https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/{appid}/{file}");
+        out.push(Candidate {
+            thumb: url.clone(),
+            url,
+            width: 0,
+            height: 0,
+            source: "steam".into(),
+            style: "official".into(),
+            author: "Steam".into(),
+        });
+    }
+    let Ok(key) = sgdb_key(engine) else { return Ok(out) };
+    let sid = match sgdb_game {
+        Some(id) => Some(id),
+        None => match g.steam_app_id {
+            Some(appid) => {
+                sgdb_get(&c, &key, &format!("games/steam/{appid}")).await?.pointer("/data/id").and_then(Value::as_i64)
+            }
+            None => search(engine, &g.title).await?.first().and_then(|v| v.get("id")).and_then(Value::as_i64),
+        },
+    };
+    let Some(sid) = sid else { return Ok(out) };
+    let path = match kind {
+        "grid" => format!("grids/game/{sid}?dimensions=600x900,342x482,660x930&limit=50"),
+        "hero" => format!("heroes/game/{sid}?limit=50"),
+        "logo" => format!("logos/game/{sid}?limit=50"),
+        _ => format!("icons/game/{sid}?limit=50"),
+    };
+    let v = sgdb_get(&c, &key, &path).await?;
+    for item in v.get("data").and_then(Value::as_array).into_iter().flatten() {
+        let s = |k: &str| item.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
+        let url = s("url");
+        if !allowed_url(&url) {
+            continue;
+        }
+        out.push(Candidate {
+            thumb: if s("thumb").is_empty() { url.clone() } else { s("thumb") },
+            url,
+            width: item.get("width").and_then(Value::as_i64).unwrap_or(0),
+            height: item.get("height").and_then(Value::as_i64).unwrap_or(0),
+            source: "steamgriddb".into(),
+            style: s("style"),
+            author: item.pointer("/author/name").and_then(Value::as_str).unwrap_or_default().to_string(),
+        });
+    }
+    Ok(out)
+}
+
+/// Use this image (from the picker) for a game.
+pub async fn choose(engine: &Bonfire, game_id: i64, kind: &str, url: &str) -> Result<()> {
+    if !KINDS.contains(&kind) {
+        return Err(Error::invalid("kind must be grid, hero, logo or icon"));
+    }
+    if !allowed_url(url) {
+        return Err(Error::invalid("art can only come from Steam or SteamGridDB"));
+    }
+    engine.game(game_id)?;
+    let c = client()?;
+    let (bytes, ext) =
+        download(&c, url, None).await?.ok_or_else(|| Error::other("that image could not be downloaded"))?;
+    save(engine, game_id, kind, &bytes, &ext, url)?;
+    engine.emit(crate::events::Live::Game { id: game_id });
+    Ok(())
+}
+
+/// Use your own image (PNG, JPEG or WebP, up to 10 MiB).
+pub fn upload(engine: &Bonfire, game_id: i64, kind: &str, bytes: &[u8]) -> Result<()> {
+    if !KINDS.contains(&kind) {
+        return Err(Error::invalid("kind must be grid, hero, logo or icon"));
+    }
+    if bytes.len() > 10 * 1024 * 1024 {
+        return Err(Error::invalid("the image is larger than 10 MiB"));
+    }
+    let ext = if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        "png"
+    } else if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        "jpg"
+    } else if bytes.len() > 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        "webp"
+    } else {
+        return Err(Error::invalid("use a PNG, JPEG or WebP image"));
+    };
+    engine.game(game_id)?;
+    // Another kind's old file with a different extension must not linger.
+    let dir = engine.paths.art_dir().join(game_id.to_string());
+    for old in ["png", "jpg", "webp", "img"] {
+        let _ = std::fs::remove_file(dir.join(format!("{kind}.{old}")));
+    }
+    save(engine, game_id, kind, bytes, ext, "upload")?;
+    engine.emit(crate::events::Live::Game { id: game_id });
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn only_known_art_hosts() {
+        use super::allowed_url;
+        assert!(allowed_url("https://cdn2.steamgriddb.com/grid/abc.png"));
+        assert!(allowed_url("https://shared.cloudflare.steamstatic.com/x.jpg"));
+        assert!(!allowed_url("http://cdn2.steamgriddb.com/grid/abc.png"));
+        assert!(!allowed_url("https://evil.com/steamgriddb.com/x.png"));
+        assert!(!allowed_url("https://steamgriddb.com.evil.com/x.png"));
+        assert!(!allowed_url("https://user@steamgriddb.com/x.png"));
+        assert!(!allowed_url("https://127.0.0.1:8080/x.png"));
+    }
+}

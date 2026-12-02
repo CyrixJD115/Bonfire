@@ -192,3 +192,89 @@ Decision: Steam's local `appinfo.vdf` (v28/v29 binary KeyValues) is parsed for `
 SteamDB-style facts (developer, publisher, release, genres, Deck status, cloud quota).
 `localconfig.vdf` gives play time; ProtonDB's summary endpoint gives Linux ratings (cached a
 week in `meta_cache`). Games where Steam declares no cloud storage are flagged "No Steam Cloud".
+
+## ADR-018: One engine per install; the iced desktop companion
+Status: accepted (2026-12-01)
+Context: the Tauri window, `bonfire serve` and the new native companion can all host the
+engine; two of them on one database meant two watchers and two schedulers backing up the same
+games (the Tauri app fell back to a random port and started a second engine).
+Decision: whoever starts first takes an OS file lock (`<data>/bonfire.lock`, released by the
+OS on exit or crash) and publishes its URL in `runtime.json` (`bonfire_core::instance`). The
+others become clients: the Tauri app opens only its window onto that URL (`dashboard_only`),
+`serve` refuses to start, `bonfire checkpoint` posts to the running one. The companion
+`bonfire-desk` (iced 0.14, tiny-skia renderer) is a pure API/WebSocket client: it hosts the
+engine when nothing else does, connects otherwise, and takes over when its host exits. Its
+tray is a StatusNotifierItem over D-Bus on Linux (`ksni`, works on Wayland bars without GTK)
+and `tray-icon` on Windows/macOS. The GUI crate is a workspace member but not a default
+member, so headless builds and Docker never compile it.
+
+## ADR-019: End-to-end encrypted uploads
+Status: accepted (2026-12-01)
+Decision: a person's devices derive one key from a passphrase (argon2id, 64 MiB, t=3) with a
+per-user random salt the hub hands out (`/hub/whoami`). Uploads are encrypted on the device
+(`BFRE`: header as associated data; XChaCha20-Poly1305 per 1 MiB chunk, nonce = random prefix
++ counter + last flag, i.e. STREAM — no reordering, dropping or truncation). The hub stores the
+blob, its file hash and the metadata the device sends (sizes, counts, content hash,
+`data_hash`/`sync_hash` — equality of saves, not their contents). Downloads are decrypted on
+the device and stored plain. A key id in the header names the passphrase; a device with
+another one gets a clear error. Replication copies encrypted blobs as they are.
+Consequences: the hub cannot list files, diff or restore encrypted backups (UI says so);
+losing the passphrase loses access to the hub copies (the devices' own copies stay plain).
+
+## ADR-020: Windows registry saves
+Status: accepted (2026-12-01)
+Decision: Ludusavi `registry` rules are parsed (manifest index bumped to `-v2`). For a Windows
+game in a Wine/Proton prefix the matching key blocks of `user.reg` / `system.reg` (HKLM also
+under `Wow6432Node`) are exported verbatim to `<data>/registry/<game>/registry.reg` before
+every backup (rewritten only on change, so dedupe and diffs work), and that file is a save
+location like any other. After a restore it is imported: the keys' blocks in the hive are
+replaced (a `.bonfire-bak` copy of the hive is kept), refused while the game runs. Wine keeps
+the registry in memory and writes the hives back when its `wineserver` exits, so an import also
+waits (up to 30 s) until no wineserver serves the prefix — detected by connecting to its socket
+`/tmp/.wine-<uid>/server-<dev>-<inode>/socket` (a stale socket refuses), and on Linux by a
+`wineserver` process whose `WINEPREFIX` is the prefix (Proton's runs inside the Steam runtime) —
+and otherwise skips the keys with a warning naming `wineserver -k`. On Windows
+the real registry is read and written through `winreg` and exported as JSON. A sidecar
+`keys.json` records the keys and the prefix.
+
+## ADR-021: Sync between one person's devices
+Status: accepted (2026-12-01)
+Context: with several devices on one hub, "a newer save is on the Deck" and "the same game was
+played on two devices" must be told apart, without ever silently overwriting progress.
+Decision: every backup records `sync_hash` (the saves' identity with paths relative to their
+save folders — absolute paths differ per device) and `parent_hash` (the device's sync base
+when it was made). Per game the device keeps a base (`sync_state`): the saves both sides last
+agreed on and when. The hub answers `/hub/latest` with the other devices' newest backup per
+game plus its ancestor chain (following parents through the game's backups). A remote save is
+`remote_newer` only when this device has not changed since the base *and* the remote descends
+from the base; otherwise `conflict`. Remotes older than the base, equal to it, or declined are
+ignored. The base moves only after a fresh look (after an upload, restoring the other save,
+or resolving), so two offline sessions are caught by whichever device syncs second.
+Resolutions: use theirs (safety backup first), keep mine (the other is declined), keep both
+(the other is downloaded and pinned). On the hub itself the same logic runs on its catalogue.
+`sync.auto_pull` takes newer saves automatically when nothing changed locally.
+
+## ADR-022: Hub ↔ hub replication
+Status: accepted (2026-12-01) — replaces the old server's peers for many users
+Decision: a peer is another hub plus an admin API token made there. Both catalogues are
+compared by archive file hash; `push`/`pull`/`both` send only what the other lacks. Backups
+keep owner (by user name; created as a member without password when missing), device, note,
+pin and `origin_hub`, and are never sent back to the hub they came from. Peers run on their own
+interval. Endpoints: `/peer/index`, `/peer/backups` (upload), `/peer/backups/{id}/file`.
+
+## ADR-023: Per-title emulator saves
+Status: accepted (2026-12-01)
+Decision: with `scan.split_emulator_saves` (default on), RetroArch (per ROM name, saves and
+states, per-core subfolders), Dolphin (Wii titles via `banner.bin`, GameCube GCI saves grouped
+by game id with the title from the save comment), PPSSPP and RPCS3 (save folders grouped by
+the 9-character game id, title from `PARAM.SFO`) become one game per title (`emu:<emu>:<id>`)
+sharing the emulator's folders, told apart by include globs. The fingerprint now honours
+include/exclude globs, so one title's change does not mark the others as changed. What titles
+don't cover (Dolphin raw memory cards and states) stays with the emulator entry.
+
+## ADR-024: Requests for devices ("restore to my device")
+Status: accepted (2026-12-01)
+Decision: the hub queues `device_commands` (`restore` + hub backup id) for a user's own
+device; devices poll `/hub/commands` every minute, report `running`/`done`/`failed`, and
+always take a safety backup first. Requests lapse after a day. A device can refuse them
+(`hub.accept_remote_restore`). The hub itself as target restores immediately (owner only).

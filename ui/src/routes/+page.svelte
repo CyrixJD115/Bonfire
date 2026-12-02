@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { api, type Activity, type Backup, type BonfireEvent, type Game } from '#lib/api.ts';
+	import { api, type Activity, type Backup, type BonfireEvent, type Game, type Reminder } from '#lib/api.ts';
+	import SyncIssues from '#lib/components/SyncIssues.svelte';
 	import { attempt, live } from '#lib/live.svelte.ts';
 	import { ago, bytes, duration, statusInfo, triggerLabel } from '#lib/format.ts';
 	import GameArt from '#lib/components/GameArt.svelte';
@@ -7,7 +8,7 @@
 	import Heatmap from '#lib/components/Heatmap.svelte';
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
-	import { ChevronRight, Flame, Gamepad2, HardDrive, MonitorSmartphone, ShieldCheck } from '@lucide/svelte';
+	import { BellRing, ChevronRight, Flame, Gamepad2, HardDrive, MonitorSmartphone, ShieldCheck, Sparkles } from '@lucide/svelte';
 
 	interface Overview {
 		stats: { games: number; tracked: number; backups: number; backup_bytes: number; original_bytes: number; corrupt: number; played_seconds: number };
@@ -22,13 +23,28 @@
 		hub: { enabled: boolean; paired: boolean; url: string };
 	}
 	let o = $state<Overview | null>(null);
-	const load = async () => (o = await api.get<Overview>('/overview'));
+	let reminders = $state<Reminder[]>([]);
+	let fresh = $state<Game[]>([]);
+	let freshPick = $state<Record<number, boolean>>({});
+	const load = async () => {
+		o = await api.get<Overview>('/overview');
+		reminders = (await api.get<Reminder[]>('/reminders').catch(() => [])).filter((r) => r.kind !== 'conflict' && r.kind !== 'remote_newer');
+		if (o.storage) {
+			fresh = await api.get<Game[]>('/new-games').catch(() => []);
+			freshPick = Object.fromEntries(fresh.map((g) => [g.id, freshPick[g.id] ?? true]));
+		}
+	};
 	$effect(() => {
 		load();
 		return live.on((m) => {
-			if (m.type === 'library' || m.type === 'game' || (m.type === 'event' && m.kind === 'backup')) load();
+			if (m.type === 'library' || m.type === 'game' || m.type === 'new_games' || (m.type === 'event' && m.kind === 'backup')) load();
 		});
 	});
+	async function answerNew(apply: boolean) {
+		const track = apply ? fresh.filter((g) => freshPick[g.id]).map((g) => g.id) : [];
+		const ignore = apply ? fresh.filter((g) => !freshPick[g.id]).map((g) => g.id) : [];
+		if (await attempt(() => api.post('/new-games', { track, ignore }), apply ? 'Saved' : undefined)) load();
+	}
 
 	const total = $derived(o ? Object.values(o.protection).reduce((a, b) => a + b, 0) - (o.protection.no_saves ?? 0) : 0);
 	const safe = $derived(o?.protection.protected ?? 0);
@@ -80,6 +96,48 @@
 				<a href="/backups?status=corrupt" class="chip border-red-800 bg-red-950/50 px-3 py-1.5 text-red-300">{o.stats.corrupt} corrupt backups</a>
 			{/if}
 		</section>
+
+		<SyncIssues />
+
+		{#if fresh.length}
+			<section class="card overflow-hidden border-amber-900/60">
+				<div class="flex flex-wrap items-center gap-3 border-b border-ash-800 bg-amber-950/20 px-5 py-3.5">
+					<Sparkles size={17} class="text-amber-300" />
+					<div class="flex-1">
+						<h2 class="font-semibold">{fresh.length} new game{fresh.length === 1 ? '' : 's'} found</h2>
+						<p class="text-xs text-ash-400">Checked games are backed up automatically. You can change this per game later.</p>
+					</div>
+					<button class="btn-ghost btn-sm" onclick={() => answerNew(false)}>Not now</button>
+					<button class="btn-primary btn-sm" onclick={() => answerNew(true)}>Save choices</button>
+				</div>
+				<div class="grid gap-2 p-4 md:grid-cols-2 lg:grid-cols-3">
+					{#each fresh as g (g.id)}
+						<label class="flex cursor-pointer items-center gap-3 rounded-lg border border-ash-800 px-3 py-2 text-sm hover:bg-ash-850/40">
+							<input type="checkbox" class="accent-[var(--accent)]" bind:checked={freshPick[g.id]} />
+							<GameArt id={g.id} title={g.title} has={g.has_art} class="h-10 w-7 shrink-0 rounded" />
+							<span class="min-w-0 flex-1"><span class="block truncate">{g.title}</span><span class="text-xs text-ash-500">{bytes(g.save_bytes)}</span></span>
+						</label>
+					{/each}
+				</div>
+			</section>
+		{/if}
+
+		{#if reminders.length}
+			<section class="card">
+				<div class="flex items-center gap-2 border-b border-ash-800 px-5 py-3.5">
+					<BellRing size={16} class="text-amber-300" />
+					<h2 class="font-semibold">Reminders</h2>
+				</div>
+				{#each reminders as r (r.game_id + r.kind)}
+					<div class="flex flex-wrap items-center gap-3 border-b border-ash-800/60 px-5 py-2.5 text-sm last:border-0">
+						<a href="/library/{r.game_id}" class="min-w-60 flex-1 hover:underline">{r.message}</a>
+						<button class="btn-secondary btn-sm" onclick={() => attempt(() => api.post(`/games/${r.game_id}/backup`), 'Backup started').then(load)}><ShieldCheck size={13} /> Back up</button>
+						<button class="btn-ghost btn-sm" onclick={() => attempt(() => api.post(`/games/${r.game_id}/snooze`, { hours: 24 }), 'Snoozed for a day').then(load)}>Tomorrow</button>
+						<button class="btn-ghost btn-sm" onclick={() => attempt(() => api.post(`/games/${r.game_id}/snooze`, { hours: 24 * 7 }), 'Snoozed for a week').then(load)}>Next week</button>
+					</div>
+				{/each}
+			</section>
+		{/if}
 
 		<div class="grid gap-6 lg:grid-cols-3">
 			<section class="card lg:col-span-2">

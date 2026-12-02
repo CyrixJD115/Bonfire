@@ -1,0 +1,167 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  ui:
+    name: Web UI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci
+        working-directory: ui
+      - run: npm run check
+        working-directory: ui
+      - run: npm run build
+        working-directory: ui
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-build
+          path: ui/build
+
+  test:
+    name: Test (${{ matrix.os }})
+    needs: ui
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-build
+          path: ui/build
+      - name: Format
+        if: runner.os == 'Linux'
+        run: cargo fmt --all --check
+      - name: Lint
+        run: cargo clippy --workspace --all-targets
+      - name: Tests (engine, server, CLI)
+        run: cargo test -p bonfire-core -p bonfire-server -p bonfire
+      - name: Desktop companion (iced)
+        run: cargo test -p bonfire-desk && cargo build --release -p bonfire-desk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bonfire-desk-${{ runner.os }}
+          path: |
+            target/release/bonfire-desk
+            target/release/bonfire-desk.exe
+          if-no-files-found: ignore
+
+  companion:
+    name: Companion on ${{ matrix.os }}
+    needs: ui
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-build
+          path: ui/build
+      - name: Display and session bus (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb dbus-x11 xauth libxkbcommon-x11-0
+      - name: Build
+        run: cargo build -p bonfire-desk --examples --bins
+      - name: Demo install
+        run: cargo run -p bonfire-desk --example demo -- "$RUNNER_TEMP/demo"
+      - name: Open every window on this OS and capture it
+        run: |
+          mkdir -p shots
+          wrap=""
+          if [ "$RUNNER_OS" = "Linux" ]; then wrap="xvfb-run -a dbus-run-session --"; fi
+          for w in panel sync new; do
+            out="shots/desk-$w-$RUNNER_OS.png"
+            BONFIRE_CONFIG_DIR="$RUNNER_TEMP/demo/config" BONFIRE_DATA_DIR="$RUNNER_TEMP/demo/data" \
+              BONFIRE_DESK_WINDOW=$w BONFIRE_DESK_SCREENSHOT="$PWD/$out" BONFIRE_LOG=info \
+              $wrap ./target/debug/bonfire-desk
+            test -s "$out" || { echo "no screenshot of the $w window"; exit 1; }
+            echo "captured $out"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: companion-screenshots-${{ runner.os }}
+          path: shots/
+
+  tauri:
+    name: Desktop window (Tauri)
+    needs: ui
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-build
+          path: ui/build
+      - run: cargo check
+        working-directory: app/src-tauri
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: bonfire:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test
+        run: |
+          docker run -d --name bonfire -p 21465:21465 bonfire:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:21465/api/v1/health; then echo; break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:21465/api/v1/health
+          # A fresh hub reachable from the network asks for its setup code.
+          docker logs bonfire 2>&1 | grep -q "setup code"
+          # Remote requests need a login.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:21465/api/v1/games -H 'x-forwarded-for: 1.2.3.4')" = "401"
+      - if: always()
+        run: docker logs bonfire || true

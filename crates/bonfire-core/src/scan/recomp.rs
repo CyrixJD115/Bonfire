@@ -1,7 +1,9 @@
 //! RecompLauncher (github.com/elripalda/RecompLauncher): installed PC recompilations from
 //! its `library.json`, with save folders from (in order) the player's own choice
 //! (`save_override`, `save_place`, `more_save_places`), the recomp's own
-//! `recomplauncher.json` `saves` templates, and known defaults for popular recomps.
+//! `recomplauncher.json` `saves` templates, the launcher catalog's `saves` templates
+//! (`cache/pc-catalog.json`, published by recomplauncher.com since late 2026), and known
+//! defaults for popular recomps.
 //!
 //! Templates: `{install}`, `{data}` (`<install>/recompdata`), `{local}`, `{config}`,
 //! `{documents}`, `{home}`, `{appdata}`.
@@ -103,6 +105,20 @@ fn launcher_spots(app_dir: &Path, libraries: &[PathBuf], id: &str) -> Vec<String
     read().unwrap_or_default()
 }
 
+/// The catalog's save templates for a recomp (`apps[].saves` in the launcher's cached
+/// `pc-catalog.json`). Templates only an Android build or the launcher itself can fill
+/// (`{storage}`, `{pad}`, `{game}`) are skipped.
+pub fn catalog_saves(catalog: Option<&Value>, id: &str) -> Vec<String> {
+    let Some(apps) = catalog.and_then(|c| c.get("apps")).and_then(Value::as_array) else { return Vec::new() };
+    apps.iter()
+        .find(|a| a.get("id").and_then(Value::as_str) == Some(id))
+        .map(|a| strings(a.get("saves")))
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|t| !t.contains("{storage}") && !t.contains("{pad}") && !t.contains("{game}"))
+        .collect()
+}
+
 fn strings(v: Option<&Value>) -> Vec<String> {
     match v {
         Some(Value::String(s)) if !s.is_empty() => vec![s.clone()],
@@ -127,6 +143,7 @@ pub fn scan() -> Found {
             found.status.error = Some(format!("cannot read {}", lib.display()));
             continue;
         };
+        let catalog = read_json(&app_dir.join("cache/pc-catalog.json"));
         let settings = v.get("settings");
         let mut libraries: Vec<PathBuf> = strings(settings.and_then(|s| s.get("library_dirs")))
             .into_iter()
@@ -164,7 +181,13 @@ pub fn scan() -> Found {
                     add(p, Origin::Launcher);
                 }
             }
-            // 3. The developer's templates.
+            // 3. The catalog's templates (RecompLauncher's own list for the recomp).
+            for t in catalog_saves(catalog.as_ref(), id) {
+                for p in expand_glob(&t, &install) {
+                    add(p, Origin::Launcher);
+                }
+            }
+            // 4. The developer's templates.
             if let Some(manifest) = read_json(&install.join("recomplauncher.json")) {
                 for t in strings(manifest.get("saves")) {
                     for p in expand_glob(&t, &install) {
@@ -172,7 +195,7 @@ pub fn scan() -> Found {
                     }
                 }
             }
-            // 4. Known defaults.
+            // 5. Known defaults.
             let hay = format!("{} {}", id.to_lowercase(), name.to_lowercase().replace(' ', ""));
             for (frag, folders) in KNOWN {
                 if hay.contains(frag) {
@@ -208,5 +231,16 @@ mod tests {
         let p = expand("{data}/saves", Path::new("/games/zelda")).unwrap();
         assert_eq!(p, PathBuf::from("/games/zelda/recompdata/saves"));
         assert!(expand("{storage}/x", Path::new("/g")).is_none());
+    }
+
+    #[test]
+    fn catalog_templates() {
+        let cat = serde_json::json!({"apps": [
+            {"id": "zelda64", "saves": ["{local}/Zelda64Recompiled/saves", "{storage}/x"]},
+            {"id": "other"}
+        ]});
+        assert_eq!(catalog_saves(Some(&cat), "zelda64"), vec!["{local}/Zelda64Recompiled/saves".to_string()]);
+        assert!(catalog_saves(Some(&cat), "other").is_empty());
+        assert!(catalog_saves(None, "zelda64").is_empty());
     }
 }

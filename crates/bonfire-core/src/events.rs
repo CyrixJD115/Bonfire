@@ -17,6 +17,10 @@ pub enum Live {
     Library,
     /// A game's save files just changed on disk (live diff view refreshes).
     Changes { id: i64 },
+    /// A game's state between this person's devices changed (newer save elsewhere, conflict).
+    Sync { id: i64, state: String },
+    /// A scan found games that were not known before (the desktop asks whether to track them).
+    NewGames { ids: Vec<i64> },
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -31,4 +35,9 @@ pub struct Status {
     pub pending_games: Vec<i64>,
     pub paused: bool,
     pub hub_connected: Option<bool>,
+    /// Backups being moved to a new folder: `(done, total)`.
+    pub moving: Option<(usize, usize)>,
+    /// Games whose newest save is on another device, and games changed on both sides.
+    pub remote_newer: usize,
+    pub conflicts: usize,
 }

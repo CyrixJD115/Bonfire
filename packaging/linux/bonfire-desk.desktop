@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Bonfire
+GenericName=Game save backup
+Comment=Keeps your game saves backed up; lives in the system tray
+Exec=bonfire-desk --minimized
+Icon=bonfire
+Terminal=false
+Categories=Game;Utility;Archiving;
+Keywords=saves;backup;steam;proton;emulator;
+StartupNotify=false
+X-GNOME-Autostart-enabled=true

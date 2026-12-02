@@ -1,6 +1,10 @@
 //! Bonfire desktop: the engine, the API and the UI of `bonfire serve`, in a native window,
 //! with a system tray. Closing the window keeps Bonfire running in the tray so automatic
 //! backups (on game exit, on save changes, on schedule) keep working.
+//!
+//! One engine per install (ADR-018): when the native companion (`bonfire-desk`) or
+//! `bonfire serve` already runs it, this app is only the dashboard window onto that one
+//! (`--dashboard`, or automatically) and quits when the window closes.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -61,6 +65,12 @@ fn main() {
         .with_target(false)
         .init();
     let minimized = std::env::args().any(|a| a == "--minimized");
+    let paths = Paths::resolve();
+    // Another process hosts the engine: be its window, nothing more.
+    if let Some(rt) = bonfire_core::instance::running(&paths) {
+        dashboard_only(rt.url);
+        return;
+    }
 
     let runtime = match tokio::runtime::Runtime::new() {
         Ok(rt) => rt,
@@ -71,7 +81,22 @@ fn main() {
     };
     tauri::async_runtime::set(runtime.handle().clone());
 
-    let engine = match Bonfire::open(Paths::resolve()) {
+    let guard = match bonfire_core::instance::acquire(&paths) {
+        Ok(Some(g)) => g,
+        Ok(None) => {
+            // Lost a race with another host starting right now.
+            std::thread::sleep(std::time::Duration::from_secs(2));
+            if let Some(rt) = bonfire_core::instance::running(&paths) {
+                dashboard_only(rt.url);
+            }
+            return;
+        }
+        Err(e) => {
+            eprintln!("Bonfire cannot open its data directory: {e}");
+            return;
+        }
+    };
+    let engine = match Bonfire::open(paths) {
         Ok(e) => e,
         Err(e) => {
             eprintln!("Bonfire cannot open its data directory: {e}");
@@ -87,6 +112,9 @@ fn main() {
     };
     let url = format!("http://127.0.0.1:{}", addr.port());
     tracing::info!("Bonfire is running at {url}");
+    if let Err(e) = guard.publish(&url, "desktop") {
+        tracing::warn!("cannot publish the runtime file: {e}");
+    }
     {
         let _guard = runtime.enter();
         bonfire_core::watch::start(engine.clone());
@@ -219,4 +247,21 @@ fn main() {
         Err(e) => eprintln!("Bonfire desktop failed to start: {e}"),
     }
     drop(runtime);
+    drop(guard);
+}
+
+/// Just the dashboard window onto a Bonfire another process runs; closing it quits.
+fn dashboard_only(url: String) {
+    let result = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_window(app)))
+        .manage(Ui { url })
+        .setup(|app| {
+            show_window(app.handle());
+            Ok(())
+        })
+        .build(tauri::generate_context!());
+    match result {
+        Ok(app) => app.run(|_, _| {}),
+        Err(e) => eprintln!("Bonfire desktop failed to start: {e}"),
+    }
 }

@@ -92,6 +92,8 @@ pub enum Origin {
     SteamAutoCloud,
     /// Added by the user.
     User,
+    /// Windows registry keys (Ludusavi `registry` rules), exported to a file.
+    Registry,
 }
 
 impl Origin {
@@ -102,6 +104,7 @@ impl Origin {
             Origin::SteamCloud => "steam_cloud",
             Origin::SteamAutoCloud => "steam_autocloud",
             Origin::User => "user",
+            Origin::Registry => "registry",
         }
     }
     pub fn parse(s: &str) -> Origin {
@@ -110,6 +113,7 @@ impl Origin {
             "steam_cloud" => Origin::SteamCloud,
             "steam_autocloud" => Origin::SteamAutoCloud,
             "user" => Origin::User,
+            "registry" => Origin::Registry,
             _ => Origin::Launcher,
         }
     }
@@ -145,11 +149,14 @@ pub struct Detected {
     /// that holds `userdata`). Empty = the install folder's parent.
     #[serde(default)]
     pub roots: Vec<PathBuf>,
-    /// Include / exclude globs (custom sources).
+    /// Include / exclude globs (custom sources, per-title emulator saves).
     #[serde(default)]
     pub include: Vec<String>,
     #[serde(default)]
     pub exclude: Vec<String>,
+    /// Windows registry keys to back up (`HKEY_CURRENT_USER/Software/...`), from Ludusavi.
+    #[serde(default)]
+    pub registry: Vec<String>,
 }
 
 /// A game row (API shape).
@@ -191,6 +198,14 @@ pub struct Game {
     /// Time played (Bonfire's process monitor), and when the game last ran.
     pub played_seconds: i64,
     pub last_played_at: Option<String>,
+    /// Own backup interval (minutes; `None` = the global interval, `0` = none).
+    pub schedule_minutes: Option<i64>,
+    /// Backed up whenever Bonfire starts.
+    pub on_startup: bool,
+    /// Reminders about this game are muted until then.
+    pub snoozed_until: Option<String>,
+    /// Between this person's devices: `in_sync`, `remote_newer` or `conflict`.
+    pub sync_state: String,
 }
 
 /// A save location row.
@@ -239,6 +254,14 @@ pub struct Backup {
     /// SHA-256 over every file's path and content hash: equal = identical saves.
     pub data_hash: String,
     pub user_id: i64,
+    /// End-to-end encrypted by the device that uploaded it (the hub cannot read it).
+    pub encrypted: bool,
+    /// Replicated from another hub (that hub's device id), empty when it is our own.
+    pub origin_hub: String,
+    /// The saves' identity on any device (relative paths + content): equal = same saves.
+    pub sync_hash: String,
+    /// The saves it was made from (its device's sync base then): the history between devices.
+    pub parent_hash: String,
 }
 
 /// An activity-log entry (also pushed over the WebSocket).

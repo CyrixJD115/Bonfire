@@ -12,6 +12,9 @@
 	import Modal from '#lib/components/Modal.svelte';
 	import Toggle from '#lib/components/Toggle.svelte';
 	import FolderPicker from '#lib/components/FolderPicker.svelte';
+	import SyncIssues from '#lib/components/SyncIssues.svelte';
+	import ArtPicker from '#lib/components/ArtPicker.svelte';
+	import RestoreToDevice from '#lib/components/RestoreToDevice.svelte';
 	import {
 		ArrowLeft,
 		CircleCheck,
@@ -34,7 +37,11 @@
 		Gamepad2,
 		Info,
 		History,
-		FolderOpen
+		FolderOpen,
+		Bookmark,
+		Image,
+		Lock,
+		Send
 	} from '@lucide/svelte';
 
 	interface Detail {
@@ -86,6 +93,15 @@
 	let picked = $state<number[]>([]);
 	let compareOpen = $state(false);
 	let compare = $state<{ from: number; to: number; diff: Diff } | null>(null);
+	let artOpen = $state(false);
+	let pushOpen = $state(false);
+	let pushBackup = $state<Backup | null>(null);
+
+	async function checkpoint() {
+		const note = prompt('Name this checkpoint (it is pinned and never removed)', 'Before the next boss');
+		if (note === null) return;
+		await attempt(() => api.post(`/games/${id}/checkpoint`, { note }), 'Checkpoint saved and pinned');
+	}
 
 	async function loadChanges() {
 		try {
@@ -134,6 +150,7 @@
 
 	const g = $derived(d?.game);
 	const busy = $derived(live.status.backing_up.includes(id) || live.status.restoring.includes(id));
+	const scheduleMode = $derived(g ? (g.schedule_minutes === null ? 'global' : g.schedule_minutes === 0 ? 'none' : 'own') : 'global');
 
 	const patch = (body: Record<string, unknown>) => attempt(async () => (d!.game = await api.patch<Game>(`/games/${id}`, body)));
 
@@ -233,12 +250,16 @@
 						<button class="btn-primary" disabled={busy || g.save_count === 0} onclick={() => backupNow(false)}>
 							{#if busy}<LoaderCircle size={15} class="animate-spin" />{:else}<ShieldCheck size={15} />{/if} Back up now
 						</button>
+						{#if d.local}
+							<button class="btn-secondary" disabled={busy || g.save_count === 0} onclick={checkpoint} title="A named backup that is always kept"><Bookmark size={15} /> Checkpoint</button>
+						{/if}
 						{#if d.backups.length}
 							<button class="btn-secondary" disabled={busy || !d.local} title={d.local ? "" : "Restore on the device this game belongs to"} onclick={() => openRestore(d!.backups[0])}><RotateCcw size={15} /> Restore latest</button>
 						{/if}
 						<button class="btn-ghost" onclick={() => patch({ favorite: !g.favorite })} title="Favorite">
 							<Star size={15} class={g.favorite ? 'fill-amber-400 text-amber-400' : ''} />
 						</button>
+						<button class="btn-ghost" onclick={() => (artOpen = true)} title="Choose artwork"><Image size={15} /></button>
 						<button class="btn-ghost" onclick={() => attempt(() => api.post(`/games/${id}/art/refresh`), 'Artwork refreshed')} title="Refresh artwork"><RefreshCw size={15} /></button>
 						<button class="btn-ghost" onclick={() => patch({ hidden: !g.hidden })} title={g.hidden ? 'Show in library' : 'Hide from library'}><EyeOff size={15} /></button>
 						{#if g.custom || !g.installed}
@@ -246,10 +267,43 @@
 						{/if}
 					</div>
 				</div>
-				<div class="card w-64 px-4 py-2">
+				<div class="card w-72 space-y-1 px-4 py-2">
 					<Toggle checked={g.tracked} label="Automatic backups" hint="On change, on game exit and on schedule" onchange={(v) => patch({ tracked: v })} />
+					{#if g.tracked && d.local}
+						<div class="border-t border-ash-800 pt-2">
+							<label class="label" for="sched">Schedule</label>
+							<div class="flex gap-2">
+								<select
+									id="sched"
+									class="input py-1 text-sm"
+									value={scheduleMode}
+									onchange={(e) => {
+										const v = e.currentTarget.value;
+										patch({ schedule_minutes: v === 'global' ? -1 : v === 'none' ? 0 : 60 });
+									}}
+								>
+									<option value="global">Like every game</option>
+									<option value="own">Every…</option>
+									<option value="none">No timed backups</option>
+								</select>
+								{#if scheduleMode === 'own'}
+									<input
+										class="input w-20 py-1 text-sm"
+										type="number"
+										min="1"
+										value={g.schedule_minutes}
+										onchange={(e) => patch({ schedule_minutes: Math.max(1, Number(e.currentTarget.value) || 60) })}
+										title="minutes"
+									/>
+								{/if}
+							</div>
+							<Toggle checked={g.on_startup} label="Also when Bonfire starts" onchange={(v) => patch({ on_startup: v })} />
+						</div>
+					{/if}
 				</div>
 			</section>
+
+			<SyncIssues gameId={id} />
 
 			<div class="flex gap-1 border-b border-ash-800">
 				{#each [{ id: 'saves', label: 'Saves & changes', icon: FolderOpen }, { id: 'history', label: `History (${d.backups.length})`, icon: History }, { id: 'info', label: 'Game info', icon: Info }] as t (t.id)}
@@ -374,9 +428,11 @@
 							<span class="chip border-red-800 text-red-300"><TriangleAlert size={11} /> {b.status}</span>
 						{/if}
 						{#if b.hub_id}<span class="chip border-sky-800 text-sky-300" title="Also on the hub"><Cloud size={11} /> hub</span>{/if}
+						{#if b.encrypted}<span class="chip border-violet-800 text-violet-300" title="End-to-end encrypted: only devices with your passphrase can open it"><Lock size={11} /> encrypted</span>{/if}
 						<div class="flex gap-1">
 							<button class="btn-secondary btn-sm" disabled={busy || b.status === 'missing' || !d.local} onclick={() => openRestore(b)}><RotateCcw size={13} /> Restore</button>
-							<button class="btn-ghost btn-sm" title="Contents" onclick={() => showContents(b)}><FileArchive size={14} /></button>
+							<button class="btn-ghost btn-sm" title="Restore on one of your devices" disabled={b.status === 'missing'} onclick={() => { pushBackup = b; pushOpen = true; }}><Send size={14} /></button>
+							<button class="btn-ghost btn-sm" title="Contents" disabled={b.encrypted} onclick={() => showContents(b)}><FileArchive size={14} /></button>
 							{#if d.backups[i + 1]}
 								<button class="btn-ghost btn-sm" title="What changed since the backup before" onclick={() => openCompare(d!.backups[i + 1].id, b.id)}><GitCompare size={14} /></button>
 							{/if}
@@ -415,6 +471,9 @@
 			{/if}
 		</div>
 	</div>
+
+	<ArtPicker bind:open={artOpen} gameId={id} title={g.title} />
+	<RestoreToDevice bind:open={pushOpen} backup={pushBackup} />
 
 	<FolderPicker bind:open={picker} title="Add a save folder" onpick={(p) => attempt(async () => { d!.locations = await api.post(`/games/${id}/locations`, { path: p }); }, 'Location added')} />
 

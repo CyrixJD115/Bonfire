@@ -9,11 +9,23 @@ members = [
     "crates/bonfire-core",
     "crates/bonfire-server",
     "crates/bonfire",
+    "crates/bonfire-desk",
+]
+# The headless binary (and Docker) never build the GUI companion unless asked.
+default-members = [
+    "crates/ported/sgdb-match",
+    "crates/ported/pathres",
+    "crates/ported/steam",
+    "crates/ported/heroic",
+    "crates/ported/bfr",
+    "crates/bonfire-core",
+    "crates/bonfire-server",
+    "crates/bonfire",
 ]
 exclude = ["reference", "app"]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 license = "GPL-3.0-only"
 rust-version = "1.90"

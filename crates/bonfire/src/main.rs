@@ -126,6 +126,47 @@ enum Cmd {
     Info { game: String },
     /// Take a database snapshot now (kept with the daily ones).
     Snapshot,
+    /// A checkpoint you name: always made, pinned. Without a game, the one running now
+    /// (bind it to a key: `bonfire checkpoint --note "before the boss"`).
+    Checkpoint {
+        game: Option<String>,
+        #[arg(long, short)]
+        note: Option<String>,
+    },
+    /// Move every backup to a new folder and use it from now on.
+    MoveBackups { dir: String },
+    /// Games with a newer save on another of your devices, and conflicts.
+    Conflicts,
+    /// Settle a conflict: keep this device's save (`mine`), take the other's (`theirs`), or
+    /// keep this one and the other as a pinned backup (`both`).
+    Resolve {
+        game: String,
+        #[arg(value_parser = ["mine", "theirs", "both"])]
+        how: String,
+    },
+    /// Saves that need attention (changed and not backed up, never backed up...).
+    Reminders,
+    /// End-to-end encrypt uploads to the hub with a passphrase (the same on every device).
+    E2e {
+        /// Turn it off for new uploads.
+        #[arg(long)]
+        off: bool,
+    },
+    /// Hubs this hub replicates with.
+    Peers,
+    /// Replicate with another hub (an admin API token made there: `bonfire token`).
+    PeerAdd {
+        name: String,
+        url: String,
+        token: String,
+        #[arg(long, default_value = "push", value_parser = ["push", "pull", "both"])]
+        direction: String,
+        /// Minutes between automatic runs (0 = only by hand).
+        #[arg(long, default_value_t = 60)]
+        every: i64,
+    },
+    /// Replicate now (every peer, or the one named).
+    Replicate { peer: Option<String> },
     /// Show paths, launchers found and configuration problems.
     Doctor,
 }
@@ -185,9 +226,145 @@ async fn run(cmd: Cmd, paths: Paths) -> Result<()> {
         println!("Extracted {} files into {}", files.len(), dir.display());
         return Ok(());
     }
+    // One engine per install: `serve` refuses to start next to the desktop app (ADR-018).
+    let guard = if matches!(cmd, Cmd::Serve { .. }) {
+        match bonfire_core::instance::acquire(&paths)? {
+            Some(g) => Some(g),
+            None => {
+                let at = bonfire_core::instance::running(&paths)
+                    .map(|r| format!(" at {} ({})", r.url, r.host))
+                    .unwrap_or_default();
+                bail!("Bonfire is already running{at}; open that one instead");
+            }
+        }
+    } else {
+        None
+    };
+    let running = bonfire_core::instance::running(&paths);
     let engine = Bonfire::open(paths).context("cannot open the Bonfire data directory")?;
     match cmd {
-        Cmd::Serve { bind, port, hub, no_watch, no_scan } => serve(engine, bind, port, hub, no_watch, no_scan).await?,
+        Cmd::Serve { bind, port, hub, no_watch, no_scan } => {
+            serve(engine, bind, port, hub, no_watch, no_scan, guard).await?;
+        }
+        Cmd::Checkpoint { game, note } => {
+            let game_id = game.map(|g| find_game(&engine, &g)).transpose()?.map(|g| g.id);
+            let note = note.unwrap_or_default();
+            // The running Bonfire takes it (it knows which game is running, and notifies).
+            let out: serde_json::Value = if let Some(rt) = &running {
+                reqwest_post(&rt.url, "/api/v1/checkpoint", serde_json::json!({"game_id": game_id, "note": note}))
+                    .await?
+            } else {
+                serde_json::to_value(engine.checkpoint(game_id, &note).await?)?
+            };
+            println!(
+                "Checkpoint of {}: {}",
+                out["title"].as_str().unwrap_or("?"),
+                out["backup"]["note"].as_str().unwrap_or("saved")
+            );
+        }
+        Cmd::MoveBackups { dir } => {
+            if running.is_some() {
+                bail!("stop the running Bonfire first, or move the backups from Settings → Backups");
+            }
+            let r = engine.move_backups(&dir).await?;
+            println!(
+                "Moved {} backups ({}) to {}.{}",
+                r.moved,
+                util::human_bytes(r.bytes),
+                r.to,
+                if r.failed.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        "\n{} could not be moved (the folder setting was kept):\n  {}",
+                        r.failed.len(),
+                        r.failed.join("\n  ")
+                    )
+                }
+            );
+        }
+        Cmd::Conflicts => {
+            if !bonfire_core::sync::active(&engine) {
+                println!("Sync is off: pair this device with a hub (or turn on hub mode) to compare devices.");
+                return Ok(());
+            }
+            let (newer, conflicts) = bonfire_core::sync::check(&engine).await?;
+            for i in bonfire_core::sync::issues(&engine, engine.owner)? {
+                println!(
+                    "  {:<13} {}  (other: {} at {})",
+                    i["state"].as_str().unwrap_or(""),
+                    i["title"].as_str().unwrap_or(""),
+                    i["remote"]["device_name"].as_str().unwrap_or("?"),
+                    i["remote"]["created_at"].as_str().unwrap_or("?")
+                );
+            }
+            println!(
+                "{newer} newer save(s) elsewhere, {conflicts} conflict(s). Settle one with `bonfire resolve <game> mine|theirs|both`."
+            );
+        }
+        Cmd::Resolve { game, how } => {
+            let g = find_game(&engine, &game)?;
+            let how = match how.as_str() {
+                "mine" => bonfire_core::sync::Resolution::KeepLocal,
+                "theirs" => bonfire_core::sync::Resolution::UseRemote,
+                _ => bonfire_core::sync::Resolution::KeepBoth,
+            };
+            bonfire_core::sync::resolve(&engine, g.id, how).await?;
+            println!("{} is settled.", g.title);
+        }
+        Cmd::Reminders => {
+            let r = engine.reminders(engine.owner)?;
+            if r.is_empty() {
+                println!("Nothing needs attention.");
+            }
+            for x in r {
+                println!("  {:<12} {}", x.kind, x.message);
+            }
+        }
+        Cmd::E2e { off } => {
+            if off {
+                bonfire_core::hub::set_passphrase(&engine, "").await?;
+                println!("End-to-end encryption is off for new uploads.");
+            } else {
+                print!("Passphrase (the same on every device of yours, at least 8 characters): ");
+                std::io::stdout().flush()?;
+                let mut pw = String::new();
+                std::io::stdin().read_line(&mut pw)?;
+                bonfire_core::hub::set_passphrase(&engine, pw.trim_end_matches(['\r', '\n'])).await?;
+                println!(
+                    "Uploads now leave this device encrypted. Keep the passphrase safe: without it, the hub copies cannot be opened."
+                );
+            }
+        }
+        Cmd::Peers => {
+            for p in engine.db.peers()? {
+                println!(
+                    "{:<4} {:<16} {:<40} {:<5} every {:>4} min  last: {}",
+                    p.id,
+                    p.name,
+                    p.url,
+                    p.direction,
+                    p.interval_minutes,
+                    p.last_sync_at.unwrap_or_else(|| "never".into())
+                );
+            }
+        }
+        Cmd::PeerAdd { name, url, token, direction, every } => {
+            let (name, url) = bonfire_core::replicate::validate(&name, &url, &direction)?;
+            let id = engine.db.create_peer(&name, &url, token.trim(), &direction, every.max(0))?;
+            println!("Added peer #{id} {name}; run `bonfire replicate {name}` to sync now.");
+        }
+        Cmd::Replicate { peer } => {
+            for p in engine
+                .db
+                .peers()?
+                .into_iter()
+                .filter(|p| peer.as_ref().is_none_or(|n| &p.name == n || p.id.to_string() == *n))
+            {
+                let r = bonfire_core::replicate::sync_peer(&engine, &p).await?;
+                println!("{}: {} sent, {} received", p.name, r["pushed"], r["pulled"]);
+            }
+        }
         Cmd::Scan { refresh_manifest } => {
             let r = engine.scan(refresh_manifest).await?;
             for l in r.launchers.iter().filter(|l| l.enabled) {
@@ -402,6 +579,23 @@ async fn run(cmd: Cmd, paths: Paths) -> Result<()> {
     Ok(())
 }
 
+/// POST to the running Bonfire (this machine: trusted without a login).
+async fn reqwest_post(base: &str, path: &str, body: serde_json::Value) -> Result<serde_json::Value> {
+    let resp = bonfire_core::hub::client()?
+        .post(format!("{base}{path}"))
+        .header("x-bonfire", "1")
+        .json(&body)
+        .send()
+        .await
+        .context("the running Bonfire did not answer")?;
+    let ok = resp.status().is_success();
+    let v: serde_json::Value = resp.json().await.unwrap_or_default();
+    if !ok {
+        bail!("{}", v["error"].as_str().unwrap_or("the request failed"));
+    }
+    Ok(v)
+}
+
 async fn serve(
     engine: Arc<Bonfire>,
     bind: Option<String>,
@@ -409,6 +603,7 @@ async fn serve(
     hub: bool,
     no_watch: bool,
     no_scan: bool,
+    guard: Option<bonfire_core::instance::Guard>,
 ) -> Result<()> {
     let mut cfg = engine.config();
     if hub && !cfg.server.hub_enabled {
@@ -426,6 +621,11 @@ async fn serve(
     let (local, handle) =
         bonfire_server::bind(engine.clone(), addr).await.with_context(|| format!("cannot listen on {addr}"))?;
     println!("Bonfire {} is running at http://{local}", bonfire_core::VERSION);
+    if let Some(g) = &guard {
+        let host = if local.ip().is_unspecified() { "127.0.0.1".to_string() } else { local.ip().to_string() };
+        let host = if host.contains(':') { format!("[{host}]") } else { host };
+        g.publish(&format!("http://{host}:{}", local.port()), "serve")?;
+    }
     if !no_watch {
         bonfire_core::watch::start(engine.clone());
     }
