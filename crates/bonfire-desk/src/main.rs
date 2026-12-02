@@ -13,6 +13,7 @@
 
 mod api;
 mod app;
+mod autostart;
 mod dashboard;
 mod notify;
 mod theme;

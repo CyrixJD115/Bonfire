@@ -313,6 +313,7 @@ pub struct TraySummary {
     pub conflicts: usize,
     pub remote_newer: usize,
     pub new_games: usize,
+    pub autostart: bool,
 }
 
 #[cfg(test)]

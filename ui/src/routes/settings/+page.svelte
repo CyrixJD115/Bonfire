@@ -380,7 +380,7 @@
 			{@render section('Scanning', 'Save locations come from the launchers and the Ludusavi community database.')}
 			<div class="grid gap-4 px-5 py-4 md:grid-cols-2">
 				<Toggle bind:checked={cfg.scan.on_startup} label="Scan when Bonfire starts" />
-				<Toggle bind:checked={cfg.scan.split_emulator_saves} label="One game per title for emulators" hint="RetroArch, Dolphin, PPSSPP and RPCS3 saves become separate games (own history, restore and sync)." />
+				<Toggle bind:checked={cfg.scan.split_emulator_saves} label="One game per title for emulators" hint="RetroArch, Dolphin, PPSSPP, RPCS3, PCSX2 and DuckStation saves become separate games (own history, restore and sync)." />
 				<Toggle bind:checked={cfg.scan.registry} label="Back up Windows registry saves" hint="Games that keep saves in the registry — inside Wine/Proton prefixes, and on Windows." />
 				<div>
 					<label class="label" for="ttl">Refresh the save database every (days)</label>

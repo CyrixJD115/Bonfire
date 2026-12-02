@@ -422,14 +422,16 @@ async fn run(cmd: Cmd, paths: Paths) -> Result<()> {
             };
             for b in engine.db.backups(Some(engine.owner), gid, 500)? {
                 println!(
-                    "#{:<5} {}  {:<28} gen {:<3} {:>9}  {:<8} {}",
+                    "#{:<5} {}  {:<28} gen {:<3} {:>9}  {:<8} {}{}{}",
                     b.id,
                     b.created_at,
                     b.game_title.chars().take(28).collect::<String>(),
                     b.generation,
                     util::human_bytes(b.size as u64),
                     b.status,
-                    if b.device_id == engine.device_id { String::new() } else { format!("from {}", b.device_name) }
+                    if b.pinned { "📌 " } else { "" },
+                    if b.device_id == engine.device_id { String::new() } else { format!("from {} ", b.device_name) },
+                    if b.note.is_empty() { String::new() } else { format!("\"{}\"", b.note) }
                 );
             }
         }
@@ -579,6 +581,16 @@ async fn run(cmd: Cmd, paths: Paths) -> Result<()> {
     Ok(())
 }
 
+/// SIGTERM (`docker stop`, `systemctl stop`, `kill`); never on other systems.
+async fn terminated() {
+    #[cfg(unix)]
+    if let Ok(mut s) = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+        s.recv().await;
+        return;
+    }
+    std::future::pending::<()>().await;
+}
+
 /// POST to the running Bonfire (this machine: trusted without a login).
 async fn reqwest_post(base: &str, path: &str, body: serde_json::Value) -> Result<serde_json::Value> {
     let resp = bonfire_core::hub::client()?
@@ -641,7 +653,10 @@ async fn serve(
     tokio::select! {
         _ = handle => {}
         _ = tokio::signal::ctrl_c() => println!("\nStopping."),
+        _ = terminated() => println!("Stopping."),
     }
+    // Leaving normally releases the instance lock and removes runtime.json.
+    drop(guard);
     Ok(())
 }
 

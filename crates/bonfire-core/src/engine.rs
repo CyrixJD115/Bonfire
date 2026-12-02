@@ -545,9 +545,10 @@ impl Bonfire {
             "backup",
             Some(game_id),
             &format!(
-                "Backed up {} — {} files, {} ({}% smaller){}",
+                "Backed up {} — {} file{}, {} ({}% smaller){}",
                 game.title,
                 info.file_count,
+                if info.file_count == 1 { "" } else { "s" },
                 util::human_bytes(size as u64),
                 saved.max(0),
                 if pruned > 0 { format!(", pruned {pruned} old") } else { String::new() }
