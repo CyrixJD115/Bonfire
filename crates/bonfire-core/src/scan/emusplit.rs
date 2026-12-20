@@ -87,64 +87,103 @@ fn game(
 
 // ---- RetroArch -------------------------------------------------------------------
 
-const RA_SAVE_EXT: [&str; 10] = ["srm", "sav", "rtc", "mcd", "eep", "fla", "sra", "mpk", "nv", "dsv"];
+const RA_SAVE_EXT: &[&str] = &[
+    "srm", "sav", "rtc", "mcd", "eep", "fla", "sra", "mpk", "nv", "dsv", "psrm", "bsv", "nvram", "brm", "mcr", "sram",
+];
 
 /// The ROM name a RetroArch save or state file belongs to.
 pub fn retroarch_stem(file_name: &str) -> Option<String> {
-    let name = file_name.strip_suffix(".png").unwrap_or(file_name);
+    let lower = file_name.to_ascii_lowercase();
+    let name = lower.strip_suffix(".png").unwrap_or(&lower);
     if let Some(i) = name.rfind(".state") {
         let rest = &name[i + 6..];
         if rest.is_empty() || rest == ".auto" || rest.chars().all(|c| c.is_ascii_digit()) {
-            return Some(name[..i].to_string()).filter(|s| !s.is_empty());
+            return Some(file_name[..i].to_string()).filter(|s| !s.is_empty());
         }
     }
     let (stem, ext) = name.rsplit_once('.')?;
-    RA_SAVE_EXT.contains(&ext.to_ascii_lowercase().as_str()).then(|| stem.to_string()).filter(|s| !s.is_empty())
+    RA_SAVE_EXT
+        .contains(&ext.to_ascii_lowercase().as_str())
+        .then(|| file_name[..stem.len()].to_string())
+        .filter(|s| !s.is_empty())
 }
 
-fn files_two_levels(dir: &Path) -> Vec<String> {
-    let mut out = Vec::new();
-    let Ok(rd) = std::fs::read_dir(dir) else { return out };
-    for e in rd.filter_map(Result::ok) {
-        let p = e.path();
-        if p.is_file() {
-            out.push(e.file_name().to_string_lossy().into_owned());
-        } else if p.is_dir()
-            && let Ok(sub) = std::fs::read_dir(&p)
-        {
-            out.extend(
-                sub.filter_map(Result::ok)
-                    .filter(|f| f.path().is_file())
-                    .map(|f| f.file_name().to_string_lossy().into_owned()),
-            );
+/// Portable RetroArch installations can redirect either directory separately.
+/// A colon prefix is relative to the RetroArch installation, not the current process.
+pub fn retroarch_roots(base: &Path) -> Vec<PathBuf> {
+    let cfg = std::fs::read_to_string(base.join("retroarch.cfg")).unwrap_or_default();
+    let mut roots = Vec::new();
+    for (key, default) in [("savefile_directory", "saves"), ("savestate_directory", "states")] {
+        let value = cfg.lines().rev().find_map(|line| {
+            let (k, v) = line.split_once('=')?;
+            (k.trim() == key).then(|| v.trim().trim_matches('"'))
+        });
+        let path = match value {
+            None | Some("" | "default") => base.join(default),
+            Some(v) => {
+                let clean = v.replace('\\', "/");
+                let rel = clean.strip_prefix(":/").unwrap_or(&clean);
+                base.join(crate::util::expand_tilde(Path::new(rel)))
+            }
+        };
+        if path.is_dir() && !roots.contains(&path) {
+            roots.push(path);
         }
     }
-    out
+    roots
+}
+
+/// Measure a shared folder once, assigning each file to its own ROM.
+pub(crate) fn retroarch_stats(root: &Path) -> std::collections::HashMap<String, crate::util::DirStats> {
+    let mut by_title = std::collections::HashMap::<String, crate::util::DirStats>::new();
+    for entry in walkdir::WalkDir::new(root).into_iter().filter_map(Result::ok) {
+        if entry.file_type().is_file()
+            && let Some(stem) = retroarch_stem(&entry.file_name().to_string_lossy())
+            && let Ok(m) = entry.metadata()
+        {
+            let stats = by_title.entry(crate::util::slug(&stem)).or_default();
+            stats.files += 1;
+            stats.bytes += m.len();
+            if let Ok(t) = m.modified() {
+                stats.newest = Some(stats.newest.map_or(t, |n| n.max(t)));
+            }
+        }
+    }
+    by_title
 }
 
 pub fn retroarch(base: &Path) -> Vec<Detected> {
-    let roots: Vec<PathBuf> = ["saves", "states"].iter().map(|d| base.join(d)).filter(|d| d.is_dir()).collect();
-    let mut stems: BTreeMap<String, ()> = BTreeMap::new();
+    let roots = retroarch_roots(base);
+    let mut stems: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for r in &roots {
-        for f in files_two_levels(r) {
-            if let Some(s) = retroarch_stem(&f) {
-                stems.insert(s, ());
+        for entry in
+            walkdir::WalkDir::new(r).max_depth(8).into_iter().filter_map(Result::ok).filter(|e| e.file_type().is_file())
+        {
+            let name = entry.file_name().to_string_lossy();
+            if let Some(stem) = retroarch_stem(&name) {
+                let ext = &name[stem.len()..];
+                let pattern = if ext.to_ascii_lowercase().starts_with(".state") {
+                    format!("{}{}*", glob_escape(&stem), &ext[..6])
+                } else {
+                    glob_escape(&name)
+                };
+                let patterns = stems.entry(stem).or_default();
+                patterns.push(format!("*/{pattern}"));
+                patterns.push(pattern);
             }
         }
     }
     stems
-        .into_keys()
-        .map(|stem| {
-            let e = glob_escape(&stem);
-            game(
-                "retroarch",
-                "RetroArch",
-                &stem,
-                clean_title(&stem),
-                roots.clone(),
-                vec![format!("{e}.*"), format!("*/{e}.*")],
-                base,
-            )
+        .into_iter()
+        .map(|(stem, mut include)| {
+            // Include future save slots, even when only SRAM exists at scan time.
+            let escaped = glob_escape(&stem);
+            for ext in RA_SAVE_EXT.iter().copied().chain(["state*"]) {
+                include.extend([format!("{escaped}.{ext}"), format!("*/{escaped}.{ext}")]);
+            }
+            include.sort();
+            include.dedup();
+            game("retroarch", "RetroArch", &stem, clean_title(&stem), roots.clone(), include, base)
         })
         .collect()
 }
@@ -288,16 +327,52 @@ pub fn ps2_icon_title(bytes: &[u8]) -> Option<String> {
 /// `BASLUS-21005KH1` -> `SLUS-21005`: a save folder's game serial.
 pub fn ps2_serial(dir_name: &str) -> Option<String> {
     let s = dir_name.get(2..12)?;
-    let (a, b) = s.split_at(4);
+    let (a, b) = s.split_at_checked(4)?;
     (a.chars().all(|c| c.is_ascii_alphabetic()) && b.starts_with('-') && b[1..].chars().all(|c| c.is_ascii_digit()))
         .then(|| s.to_string())
 }
 
+/// PCSX2 can move its two save directories independently.
+pub fn pcsx2_paths(base: &Path) -> (PathBuf, PathBuf, Vec<PathBuf>) {
+    let mut cards = base.join("memcards");
+    let mut states = base.join("sstates");
+    let mut slots = Vec::new();
+    let ini = ["inis/PCSX2.ini", "PCSX2.ini", "inis/PCSX2_ui.ini"]
+        .into_iter()
+        .find_map(|name| std::fs::read_to_string(base.join(name)).ok())
+        .unwrap_or_default();
+    let mut section = "";
+    for line in ini.trim_start_matches('\u{feff}').lines().map(str::trim) {
+        if line.starts_with('[') {
+            section = line.trim_matches(['[', ']']);
+        } else if let Some((k, v)) = line.split_once('=') {
+            let value = v.trim().trim_matches('"');
+            if value.is_empty() || value == "." {
+                continue;
+            }
+            let path = crate::util::expand_tilde(Path::new(value));
+            let resolve = || {
+                let dir = base.join(&path);
+                dir.canonicalize().unwrap_or(dir)
+            };
+            match (section, k.trim()) {
+                ("Folders", "MemoryCards") => cards = resolve(),
+                ("Folders", "Savestates" | "SaveStates") => states = resolve(),
+                ("MemoryCards", name) if name.ends_with("_Filename") && path.is_absolute() => slots.push(path),
+                _ => {}
+            }
+        }
+    }
+    slots.retain(|p| p.exists() && !p.starts_with(&cards));
+    (cards, states, slots)
+}
+
 pub fn pcsx2(base: &Path) -> Split {
+    let (card_path, states, external) = pcsx2_paths(base);
     let mut games: BTreeMap<String, (Option<String>, Vec<PathBuf>)> = BTreeMap::new();
     let mut rest = Vec::new();
-    let Ok(cards) = std::fs::read_dir(base.join("memcards")) else { return Split::default() };
-    for card in cards.filter_map(Result::ok).map(|e| e.path()) {
+    let cards = std::fs::read_dir(&card_path).into_iter().flatten().flatten().map(|e| e.path());
+    for card in cards.chain(external) {
         if card.is_file() {
             // A raw 8 MB card holds every game in one file.
             if card.extension().is_some_and(|e| e.eq_ignore_ascii_case("ps2")) {
@@ -307,7 +382,10 @@ pub fn pcsx2(base: &Path) -> Split {
         }
         let Ok(saves) = std::fs::read_dir(&card) else { continue };
         for save in saves.filter_map(Result::ok).map(|e| e.path()).filter(|p| p.is_dir()) {
-            let Some(serial) = save.file_name().and_then(|n| ps2_serial(&n.to_string_lossy())) else { continue };
+            let Some(serial) = save.file_name().and_then(|n| ps2_serial(&n.to_string_lossy())) else {
+                rest.push(save);
+                continue;
+            };
             let title = std::fs::read(save.join("icon.sys")).ok().and_then(|b| ps2_icon_title(&b));
             let g = games.entry(serial).or_insert((None, Vec::new()));
             if g.0.is_none() {
@@ -318,7 +396,24 @@ pub fn pcsx2(base: &Path) -> Split {
             }
         }
     }
-    let states = base.join("sstates");
+    // A game can have a state and no folder card.
+    for entry in std::fs::read_dir(&states).into_iter().flatten().flatten() {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if let Some((serial, _)) = name.split_once(" (")
+            && serial.len() == 10
+            && ps2_serial(&format!("XX{serial}")).is_some()
+            && name.to_ascii_lowercase().contains(".p2s")
+        {
+            games.entry(serial.to_owned()).or_default();
+        } else {
+            rest.push(path);
+        }
+    }
     let titles = games
         .into_iter()
         .map(|(serial, (title, mut roots))| {
@@ -412,10 +507,8 @@ pub fn sfo_games(emu: &str, emu_name: &str, base: &Path, savedata: &Path, states
     let Ok(rd) = std::fs::read_dir(savedata) else { return Vec::new() };
     for d in rd.filter_map(Result::ok).map(|e| e.path()).filter(|p| p.is_dir()) {
         let Some(name) = d.file_name().map(|n| n.to_string_lossy().into_owned()) else { continue };
-        if name.len() < 9 || !name[..9].chars().all(|c| c.is_ascii_alphanumeric()) {
-            continue;
-        }
-        let id = name[..9].to_string();
+        let Some(serial) = name.get(..9).filter(|s| s.chars().all(|c| c.is_ascii_alphanumeric())) else { continue };
+        let id = serial.to_string();
         let title = std::fs::read(d.join("PARAM.SFO")).ok().and_then(|b| sfo_value(&b, "TITLE"));
         let g = groups.entry(id).or_insert((None, Vec::new()));
         if g.0.is_none() {

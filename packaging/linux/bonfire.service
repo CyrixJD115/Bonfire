@@ -1,0 +1,14 @@
+[Unit]
+Description=Bonfire automatic save backups
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=%h/.cargo/bin/bonfire serve
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=60s
+UMask=0077
+
+[Install]
+WantedBy=default.target

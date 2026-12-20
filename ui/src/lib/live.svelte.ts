@@ -1,14 +1,16 @@
 // Live engine state over the WebSocket, plus a tiny toast queue.
-import type { BonfireEvent, EngineStatus } from './api.ts';
+import { api, type BonfireEvent, type EngineStatus } from './api.ts';
 
 type Listener = (msg: LiveMsg) => void;
 export type LiveMsg =
 	| ({ type: 'status' } & EngineStatus)
 	| ({ type: 'event' } & BonfireEvent)
 	| { type: 'game'; id: number }
+	| { type: 'artwork'; id: number }
 	| { type: 'changes'; id: number }
 	| { type: 'sync'; id: number; state: string }
 	| { type: 'new_games'; ids: number[] }
+	| { type: 'notifications_read'; through: number; user_id: number }
 	| { type: 'library' };
 
 const emptyStatus: EngineStatus = {
@@ -29,10 +31,27 @@ const emptyStatus: EngineStatus = {
 class Live {
 	status = $state<EngineStatus>({ ...emptyStatus });
 	connected = $state(false);
+	artRevision = $state<Record<number, number>>({});
+	artChanged(id: number) {
+		this.artRevision[id] = (this.artRevision[id] ?? 0) + 1;
+	}
 	events = $state<BonfireEvent[]>([]);
 	private listeners = new Set<Listener>();
 	private ws: WebSocket | null = null;
 	private retry = 1000;
+	private retryTimer?: ReturnType<typeof setTimeout>;
+
+	disconnect() {
+		clearTimeout(this.retryTimer);
+		if (this.ws) {
+			this.ws.onclose = this.ws.onmessage = null;
+			this.ws.close();
+			this.ws = null;
+		}
+		this.connected = false;
+		this.events = [];
+		this.status = { ...emptyStatus };
+	}
 
 	connect() {
 		if (this.ws) return;
@@ -50,6 +69,7 @@ class Live {
 			} catch {
 				return;
 			}
+			if (msg.type === 'artwork') this.artChanged(msg.id);
 			if (msg.type === 'status') {
 				const { type: _t, ...rest } = msg;
 				this.status = rest;
@@ -65,7 +85,7 @@ class Live {
 		ws.onclose = () => {
 			this.connected = false;
 			this.ws = null;
-			setTimeout(() => this.connect(), this.retry);
+			this.retryTimer = setTimeout(() => this.connect(), this.retry);
 			this.retry = Math.min(this.retry * 2, 15000);
 		};
 	}
@@ -109,4 +129,13 @@ export async function attempt<T>(fn: () => Promise<T>, ok?: string): Promise<T |
 		toasts.push(e instanceof Error ? e.message : String(e), 'error');
 		return undefined;
 	}
+}
+
+export async function backUp(id: number, force = false) {
+	const r = await attempt(() => api.post<{title:string;status:string;message:string}>(`/games/${id}/backup`, { force }));
+	if (!r) return;
+	if (r.status === 'created') toasts.push(`Backed up ${r.title}`, 'success');
+	else if (r.status === 'unchanged') toasts.push(r.message);
+	else if (!toasts.items.some((t) => t.text === r.message)) toasts.push(r.message, r.status === 'error' ? 'error' : 'warning');
+	return r;
 }

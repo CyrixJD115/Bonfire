@@ -42,6 +42,7 @@ export const launcherLabel: Record<string, string> = {
 	itch: 'itch.io',
 	recomp: 'RecompLauncher',
 	emulator: 'Emulator',
+	minecraft: 'Minecraft',
 	wine: 'Wine',
 	custom: 'Custom'
 };

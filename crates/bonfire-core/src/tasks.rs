@@ -73,7 +73,7 @@ impl Bonfire {
         };
         let g = self.game(id)?;
         let mut outcome = self.backup_game(id, MANUAL_CHECKPOINT, true).await?;
-        if outcome.status == "error" {
+        if outcome.status != "created" || outcome.backup.is_none() {
             return Err(Error::other(outcome.message));
         }
         if let Some(b) = &outcome.backup {

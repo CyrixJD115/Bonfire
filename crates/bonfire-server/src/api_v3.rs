@@ -162,6 +162,7 @@ async fn answer_new_games(
         }
     }
     st.engine.ack_new_games()?;
+    st.engine.emit(bonfire_core::events::Live::Library);
     Ok(Json(json!({"ok": true})))
 }
 

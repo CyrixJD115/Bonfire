@@ -93,6 +93,11 @@ pub struct DirStats {
 }
 
 pub fn dir_stats(path: &Path) -> DirStats {
+    filtered_stats(path, &[], &[])
+}
+
+/// Use the same file selection as the archive writer for shared emulator directories.
+pub fn filtered_stats(path: &Path, include: &[String], exclude: &[String]) -> DirStats {
     let mut s = DirStats::default();
     let mut add = |m: &std::fs::Metadata| {
         s.files += 1;
@@ -104,6 +109,16 @@ pub fn dir_stats(path: &Path) -> DirStats {
     if path.is_file() {
         if let Ok(m) = path.metadata() {
             add(&m);
+        }
+        return s;
+    }
+    if !include.is_empty() || !exclude.is_empty() {
+        let files = bfr::port::iter_backup_files(path.to_owned(), Some(include.to_vec()), Some(exclude.to_vec()))
+            .unwrap_or_default();
+        for file in files {
+            if let Ok(meta) = file.metadata() {
+                add(&meta);
+            }
         }
         return s;
     }

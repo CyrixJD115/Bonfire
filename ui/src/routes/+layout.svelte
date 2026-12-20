@@ -1,7 +1,8 @@
 <script lang="ts">
 	import '../app.css';
+	import WindowFrame from '#lib/components/WindowFrame.svelte';
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
+	import { inbox } from '#lib/inbox.svelte.ts';
 	import { fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { api, type AuthStatus, type Game } from '#lib/api.ts';
@@ -16,6 +17,7 @@
 	import CommandPalette from '#lib/components/CommandPalette.svelte';
 	import {
 		Activity,
+		Bell,
 		Archive,
 		Gamepad2,
 		House,
@@ -44,7 +46,13 @@
 	});
 
 	async function loadAuth() {
-		auth = await api.get<AuthStatus>('/auth/status');
+		const next = await api.get<AuthStatus>('/auth/status');
+		if (auth?.user?.id !== next.user?.id || !next.authenticated) {
+			live.disconnect();
+			inbox.reset();
+		}
+		auth = next;
+		inbox.auth = next;
 		if (auth.authenticated) {
 			live.connect();
 			prefs.sync();
@@ -67,6 +75,11 @@
 		Promise.all(ids.map((id) => api.get<{ game: Game }>(`/games/${id}`).then((d) => d.game).catch(() => null))).then(
 			(gs) => (running = gs.filter((g): g is Game => !!g))
 		);
+	});
+
+	$effect(() => {
+		if (!auth?.authenticated || !live.connected) return;
+		return inbox.listen();
 	});
 
 	const admin = $derived(!!auth?.admin);
@@ -113,6 +126,7 @@
 
 <svelte:window onkeydown={onkey} />
 <Backdrop />
+<WindowFrame />
 
 {#if !auth}
 	<div class="flex min-h-screen items-center justify-center"><Logo size={56} animated /></div>
@@ -120,9 +134,11 @@
 	<Login {auth} ondone={loadAuth} />
 {:else if auth.setup_required && auth.admin}
 	<SetupWizard {auth} ondone={loadAuth} />
+{:else if page.url.pathname === '/notifications' && page.url.searchParams.get('panel') === '1'}
+	<main class="h-screen overflow-y-auto">{@render children()}</main>
 {:else}
 	<div class="flex h-screen overflow-hidden">
-		<aside class="shell flex w-60 shrink-0 flex-col border-r border-ash-800/70 bg-ash-900/60">
+		<aside class="shell hidden md:flex w-60 shrink-0 flex-col border-r border-ash-800/70 bg-ash-900/60">
 			<a href="/" class="group flex items-center gap-2.5 px-5 pt-5 pb-6">
 				<span class="transition-transform group-hover:scale-110"><Logo size={30} animated={live.status.backing_up.length > 0} /></span>
 				<span class="text-lg font-semibold tracking-tight">Bonfire</span>
@@ -169,11 +185,12 @@
 		</aside>
 
 		<div class="flex min-w-0 flex-1 flex-col">
-			<header class="shell flex items-center gap-3 border-b border-ash-800/70 px-6 py-3">
+			<header class="shell flex items-center gap-2 border-b border-ash-800/70 px-3 py-3 lg:gap-3 lg:px-6">
+				<a class="md:hidden" href="/" aria-label="Overview"><Logo /></a>
 				<button class="input flex max-w-md flex-1 items-center gap-2 text-left text-ash-500 hover:border-ash-600" onclick={() => (palette = true)}>
 					<Search size={16} />
-					<span class="flex-1">Search games, pages, actions…</span>
-					<kbd class="rounded border border-ash-700 px-1.5 text-[10px]">Ctrl K</kbd>
+					<span class="hidden flex-1 truncate lg:block">Search Bonfire</span>
+					<kbd class="hidden lg:block rounded border border-ash-700 px-1.5 text-[10px]">Ctrl K</kbd>
 				</button>
 				<div class="flex-1"></div>
 				{#each running as g (g.id)}
@@ -185,6 +202,12 @@
 				{#if busyText}
 					<span class="flex items-center gap-2 text-sm text-ember-300" transition:fly={{ y: -8, duration: 200 }}><LoaderCircle size={15} class="animate-spin" />{busyText}</span>
 				{/if}
+				<a class="btn-ghost relative" class:text-ember-300={active('/notifications')} aria-label="Notifications, {inbox.unread} unread" title="Notifications" href="/notifications">
+					<Bell size={18} />
+					{#if inbox.unread}
+						<span class="absolute -top-1 right-0 rounded-full bg-ember-400 px-1.5 text-[10px] font-bold text-ash-950">{inbox.unread > 99 ? '99+' : inbox.unread}</span>
+					{/if}
+				</a>
 				{#if admin}
 					<button
 						class="btn-ghost"

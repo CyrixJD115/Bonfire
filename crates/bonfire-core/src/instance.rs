@@ -1,6 +1,6 @@
 //! One engine per install (ADR-018).
 //!
-//! The desktop companion (`bonfire-desk`), the Tauri window and `bonfire serve` can all host
+//! The Tauri desktop and `bonfire serve` can both host
 //! the engine. Whichever starts first holds `bonfire.lock` (an OS file lock, released when
 //! the process ends, even on a crash) and writes `runtime.json` with its URL; the others then
 //! act as clients of that one instead of opening the same database a second time.
@@ -19,7 +19,7 @@ pub struct Runtime {
     /// `http://127.0.0.1:21465`
     pub url: String,
     pub pid: u32,
-    /// `desk`, `desktop` (Tauri) or `serve`.
+    /// `desktop` (Tauri) or `serve`.
     pub host: String,
     pub version: String,
     pub started_at: String,
@@ -50,7 +50,16 @@ pub fn acquire(paths: &Paths) -> Result<Option<Guard>> {
     std::fs::create_dir_all(&paths.data_dir)?;
     let file = File::options().create(true).truncate(false).write(true).open(lock_file(paths))?;
     match file.try_lock() {
-        Ok(()) => Ok(Some(Guard { _file: file, runtime: runtime_file(paths) })),
+        Ok(()) => {
+            let runtime = runtime_file(paths);
+            // Discard an address left by a crash before clients see our startup lock.
+            if let Err(e) = std::fs::remove_file(&runtime)
+                && e.kind() != std::io::ErrorKind::NotFound
+            {
+                return Err(e.into());
+            }
+            Ok(Some(Guard { _file: file, runtime }))
+        }
         Err(std::fs::TryLockError::WouldBlock) => Ok(None),
         Err(std::fs::TryLockError::Error(e)) => Err(e.into()),
     }
@@ -82,7 +91,10 @@ pub fn running(paths: &Paths) -> Option<Runtime> {
             let _ = file.unlock();
             None
         }
-        Err(_) => serde_json::from_slice(&std::fs::read(runtime_file(paths)).ok()?).ok(),
+        Err(std::fs::TryLockError::WouldBlock) => {
+            serde_json::from_slice(&std::fs::read(runtime_file(paths)).ok()?).ok()
+        }
+        Err(std::fs::TryLockError::Error(_)) => None,
     }
 }
 
@@ -99,8 +111,11 @@ mod tests {
         g.publish("http://127.0.0.1:1", "serve").unwrap();
         assert!(acquire(&paths).unwrap().is_none());
         assert_eq!(running(&paths).map(|r| r.url), Some("http://127.0.0.1:1".into()));
+        let old = std::fs::read(runtime_file(&paths)).unwrap();
         drop(g);
+        std::fs::write(runtime_file(&paths), old).unwrap();
         assert!(running(&paths).is_none());
-        assert!(acquire(&paths).unwrap().is_some());
+        let _next = acquire(&paths).unwrap().unwrap();
+        assert!(running(&paths).is_none());
     }
 }

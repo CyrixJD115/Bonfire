@@ -1,6 +1,9 @@
 //! `bonfire` — one binary for every role: the agent that discovers and backs up saves, the
 //! hub other devices sync to, and the web UI. Run with no arguments to serve.
 
+#[cfg(windows)]
+mod windows_service;
+
 use std::io::Write;
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -18,6 +21,10 @@ use clap::{Parser, Subcommand};
     about = "Back up and restore game saves from Steam, Heroic, Lutris, emulators, RecompLauncher and more"
 )]
 struct Cli {
+    /// Start under Windows Service Control Manager (requires an absolute --home).
+    #[cfg(windows)]
+    #[arg(long)]
+    service: bool,
     /// Keep config, database and backups under this folder (portable mode).
     #[arg(long, global = true, env = "BONFIRE_HOME")]
     home: Option<PathBuf>,
@@ -179,6 +186,14 @@ fn main() -> Result<()> {
         )
         .with_target(false)
         .init();
+    #[cfg(windows)]
+    if cli.service {
+        return windows_service::dispatch();
+    }
+    run_cli(cli)
+}
+
+fn run_cli(cli: Cli) -> Result<()> {
     let paths = cli.home.as_deref().map_or_else(Paths::resolve, Paths::rooted);
     let rt = tokio::runtime::Runtime::new()?;
     rt.block_on(run(
@@ -405,14 +420,26 @@ async fn run(cmd: Cmd, paths: Paths) -> Result<()> {
             }
         }
         Cmd::Backup { game, all, force } => {
-            let outcomes = if all || game.is_none() {
-                engine.backup_all("cli").await?
-            } else {
-                let g = find_game(&engine, &game.unwrap_or_default())?;
-                vec![engine.backup_game(g.id, "cli", force).await?]
+            // Hand live writes to the host so they share its backup/restore claims
+            // and the tray receives the same events as it does for dashboard actions.
+            let single = game.is_some() && !all;
+            let games = match game.filter(|_| !all) {
+                Some(q) => vec![find_game(&engine, &q)?.id],
+                None => engine.db.watched_games(engine.owner)?.into_iter().map(|g| g.id).collect(),
             };
-            for o in outcomes {
+            let mut failed = 0;
+            for id in games {
+                let o: bonfire_core::BackupOutcome = if let Some(rt) = &running {
+                    let path = format!("/api/v1/games/{id}/backup");
+                    serde_json::from_value(reqwest_post(&rt.url, &path, serde_json::json!({"force":force})).await?)?
+                } else {
+                    engine.backup_game(id, "cli", force).await?
+                };
                 println!("{:<10} {}: {}", o.status, o.title, o.message);
+                failed += usize::from(o.status == "error" || (single && o.status == "no_saves"));
+            }
+            if failed != 0 {
+                bail!("{failed} backup(s) failed");
             }
         }
         Cmd::Backups { game } => {
@@ -436,12 +463,13 @@ async fn run(cmd: Cmd, paths: Paths) -> Result<()> {
             }
         }
         Cmd::Restore { backup_id, to, no_safety } => {
-            let o = engine
-                .restore(
-                    backup_id,
-                    RestoreOptions { target: to, safety_backup: no_safety.then_some(false), files: None },
-                )
-                .await?;
+            let opts = RestoreOptions { target: to, safety_backup: no_safety.then_some(false), files: None };
+            let o: bonfire_core::engine::RestoreOutcome = if let Some(rt) = &running {
+                let path = format!("/api/v1/backups/{backup_id}/restore");
+                serde_json::from_value(reqwest_post(&rt.url, &path, serde_json::to_value(&opts)?).await?)?
+            } else {
+                engine.restore(backup_id, opts).await?
+            };
             println!("{} into {}", o.message, o.destinations.join(", "));
             if let Some(id) = o.safety_backup_id {
                 println!("The previous saves were kept as backup #{id}.");
@@ -588,6 +616,9 @@ async fn terminated() {
         s.recv().await;
         return;
     }
+    #[cfg(windows)]
+    windows_service::shutdown().await;
+    #[cfg(not(windows))]
     std::future::pending::<()>().await;
 }
 
@@ -634,7 +665,11 @@ async fn serve(
         bonfire_server::bind(engine.clone(), addr).await.with_context(|| format!("cannot listen on {addr}"))?;
     println!("Bonfire {} is running at http://{local}", bonfire_core::VERSION);
     if let Some(g) = &guard {
-        let host = if local.ip().is_unspecified() { "127.0.0.1".to_string() } else { local.ip().to_string() };
+        let host = if local.ip().is_unspecified() {
+            if local.is_ipv6() { "::1" } else { "127.0.0.1" }.to_owned()
+        } else {
+            local.ip().to_string()
+        };
         let host = if host.contains(':') { format!("[{host}]") } else { host };
         g.publish(&format!("http://{host}:{}", local.port()), "serve")?;
     }
@@ -650,9 +685,11 @@ async fn serve(
             bonfire_core::art::fetch_missing(&e).await;
         });
     }
+    #[cfg(windows)]
+    windows_service::ready()?;
     tokio::select! {
         _ = handle => {}
-        _ = tokio::signal::ctrl_c() => println!("\nStopping."),
+        Ok(()) = tokio::signal::ctrl_c() => println!("\nStopping."),
         _ = terminated() => println!("Stopping."),
     }
     // Leaving normally releases the instance lock and removes runtime.json.

@@ -18,12 +18,13 @@ pub enum Launcher {
     Itch,
     Recomp,
     Emulator,
+    Minecraft,
     Wine,
     Custom,
 }
 
 impl Launcher {
-    pub const ALL: [Launcher; 12] = [
+    pub const ALL: [Launcher; 13] = [
         Launcher::Steam,
         Launcher::Heroic,
         Launcher::Lutris,
@@ -34,6 +35,7 @@ impl Launcher {
         Launcher::Itch,
         Launcher::Recomp,
         Launcher::Emulator,
+        Launcher::Minecraft,
         Launcher::Wine,
         Launcher::Custom,
     ];
@@ -50,6 +52,7 @@ impl Launcher {
             Launcher::Itch => "itch",
             Launcher::Recomp => "recomp",
             Launcher::Emulator => "emulator",
+            Launcher::Minecraft => "minecraft",
             Launcher::Wine => "wine",
             Launcher::Custom => "custom",
         }
@@ -71,6 +74,7 @@ impl Launcher {
             Launcher::Itch => "itch.io",
             Launcher::Recomp => "RecompLauncher",
             Launcher::Emulator => "Emulator",
+            Launcher::Minecraft => "Minecraft",
             Launcher::Wine => "Wine prefix",
             Launcher::Custom => "Custom",
         }
@@ -194,6 +198,8 @@ pub struct Game {
     /// backup), `unprotected` (saves, no backup), `no_saves` (nothing found).
     pub status: String,
     pub has_art: bool,
+    #[serde(default)]
+    pub artwork: Vec<String>,
     pub user_id: i64,
     /// Time played (Bonfire's process monitor), and when the game last ran.
     pub played_seconds: i64,
@@ -222,6 +228,8 @@ pub struct SaveLocation {
     pub bytes: i64,
     pub modified_at: Option<String>,
     pub enabled: bool,
+    #[serde(default)]
+    pub pair_key: String,
 }
 
 /// A backup row.

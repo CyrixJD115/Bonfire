@@ -19,6 +19,7 @@ pub mod manifest;
 pub mod metadata;
 pub mod model;
 pub mod notify;
+pub mod pairing;
 pub mod paths;
 pub mod registry;
 pub mod replicate;

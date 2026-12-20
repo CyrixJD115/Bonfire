@@ -12,11 +12,11 @@
 	let cfg = $state<any>(null);
 	let customs = $state<Game[]>([]);
 	let picker = $state(false);
-	let form = $state({ name: '', path: '', include: '', exclude: '' });
+	let form = $state({ name: '', path: '', sync_key: '', pair_key: '', include: '', exclude: '' });
 
 	const scanKey: Record<string, string> = {
 		steam: 'steam', heroic: 'heroic', lutris: 'lutris', bottles: 'bottles', legendary: 'legendary',
-		epic: 'epic_windows', gog: 'gog_windows', itch: 'itch', recomp: 'recomp', emulator: 'emulators'
+		epic: 'epic_windows', gog: 'gog_windows', itch: 'itch', recomp: 'recomp', emulator: 'emulators', minecraft: 'minecraft'
 	};
 
 	async function load() {
@@ -34,9 +34,9 @@
 	async function add(e: SubmitEvent) {
 		e.preventDefault();
 		const split = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
-		const r = await attempt(() => api.post('/sources', { name: form.name, path: form.path, include: split(form.include), exclude: split(form.exclude) }), `Added ${form.name}`);
+		const r = await attempt(() => api.post('/sources', { name: form.name, path: form.path, sync_key: form.sync_key, pair_key: form.pair_key, include: split(form.include), exclude: split(form.exclude) }), `Added ${form.name}`);
 		if (r) {
-			form = { name: '', path: '', include: '', exclude: '' };
+			form = { name: '', path: '', sync_key: '', pair_key: '', include: '', exclude: '' };
 			load();
 		}
 	}
@@ -86,12 +86,12 @@
 
 	<section class="card">
 		<div class="border-b border-ash-800 px-5 py-3.5">
-			<h2 class="font-semibold">Custom folders</h2>
+			<h2 class="font-semibold">Custom files and folders</h2>
 			<p class="text-xs text-ash-400">Anything else worth keeping: emulator saves, mods, a game Bonfire doesn't know.</p>
 		</div>
 		{#each customs as c (c.id)}
 			<a href="/library/{c.id}" class="flex items-center gap-3 border-b border-ash-800/60 px-5 py-3 text-sm hover:bg-ash-850">
-				<span class="flex-1 font-medium">{c.title}</span>
+				<span class="min-w-0 flex-1 font-medium">{c.title}<code class="block truncate text-xs text-ash-400">{c.key}</code></span>
 				<span class="text-xs text-ash-400">{bytes(c.save_bytes)} · last backup {ago(c.last_backup_at)}</span>
 				<StatusBadge status={c.status} />
 			</a>
@@ -99,12 +99,24 @@
 		<form class="grid gap-3 px-5 py-4 md:grid-cols-2" onsubmit={add}>
 			<input class="input" placeholder="Name (e.g. Dolphin memory cards)" bind:value={form.name} required />
 			<div class="flex gap-2">
-				<input class="input font-mono text-xs" placeholder="/path/to/folder" bind:value={form.path} required />
-				<button type="button" class="btn-secondary" onclick={() => (picker = true)}><FolderSearch size={15} /></button>
+				<input class="input font-mono text-xs" aria-label="Local save path" placeholder="Local file or folder path" bind:value={form.path} required />
+				<button type="button" aria-label="Browse files and folders" class="btn-secondary" onclick={() => (picker = true)}><FolderSearch size={15} /></button>
 			</div>
 			<textarea class="input h-16 font-mono text-xs" placeholder="Only include (globs, one per line) — optional" bind:value={form.include}></textarea>
 			<textarea class="input h-16 font-mono text-xs" placeholder="Exclude (globs, one per line) — optional" bind:value={form.exclude}></textarea>
-			<div class="md:col-span-2"><button class="btn-primary"><FolderPlus size={15} /> Add folder</button></div>
+			<details class="md:col-span-2">
+				<summary class="cursor-pointer text-sm font-medium text-ember-300">Pair paths across devices</summary>
+				<p class="mt-2 max-w-prose text-sm text-ash-300">Connect both devices to the same hub. Use the same source key on each device and enter its local path above. Give matching locations the same pairing name, such as “profile” or “states”.</p>
+				<div class="mt-3 grid gap-3 sm:grid-cols-2">
+					<label class="text-xs text-ash-300">Source key
+						<input class="input mt-1" placeholder="Defaults to the source name" bind:value={form.sync_key} />
+					</label>
+					<label class="text-xs text-ash-300">Pairing name
+						<input class="input mt-1" maxlength="64" placeholder="profile" bind:value={form.pair_key} />
+					</label>
+				</div>
+			</details>
+			<div class="md:col-span-2"><button class="btn-primary"><FolderPlus size={15} /> Add source</button></div>
 		</form>
 	</section>
 
@@ -124,10 +136,23 @@
 					<label class="label" for="wp">Wine prefixes</label>
 					<textarea id="wp" class="input h-24 font-mono text-xs" placeholder="~/.wine" value={lines(cfg.scan.extra_wine_prefixes)} onchange={(e) => (cfg.scan.extra_wine_prefixes = unlines(e.currentTarget.value))}></textarea>
 				</div>
+				<div>
+					<label class="label" for="epic">Epic manifest folders</label>
+					<textarea id="epic" class="input h-24 font-mono text-xs" placeholder="Folder containing .item files" value={lines(cfg.scan.extra_epic_roots)} onchange={(e) => (cfg.scan.extra_epic_roots = unlines(e.currentTarget.value))}></textarea>
+				</div>
+				<div>
+					<label class="label" for="itch">itch.io data folders</label>
+					<textarea id="itch" class="input h-24 font-mono text-xs" placeholder="Folder containing db/butler.db" value={lines(cfg.scan.extra_itch_roots)} onchange={(e) => (cfg.scan.extra_itch_roots = unlines(e.currentTarget.value))}></textarea>
+				</div>
+				<div>
+					<label class="label" for="emu">Portable emulators</label>
+					<textarea id="emu" class="input h-24 font-mono text-xs" placeholder="retroarch=~/Portable/RetroArch&#10;pcsx2=~/Games/PCSX2" value={lines(cfg.scan.extra_emulator_roots)} onchange={(e) => (cfg.scan.extra_emulator_roots = unlines(e.currentTarget.value))}></textarea>
+					<p class="text-xs text-ash-300">One emulator ID and path per line. RetroArch reads the save and state folders from retroarch.cfg.</p>
+				</div>
 			</div>
 			<button class="btn-secondary btn-sm" onclick={() => attempt(saveCfg, 'Saved — rescan to apply')}>Save</button>
 		</section>
 	{/if}
 </div>
 
-<FolderPicker bind:open={picker} onpick={(p) => { form.path = p; if (!form.name) form.name = p.split('/').filter(Boolean).at(-1) ?? ''; }} />
+<FolderPicker bind:open={picker} allowFiles title="Choose a save file or folder" onpick={(p) => { form.path = p; if (!form.name) form.name = p.split(/[\\/]/).filter(Boolean).at(-1) ?? ''; }} />

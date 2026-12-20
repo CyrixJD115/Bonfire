@@ -74,7 +74,7 @@ fn info_from(v: &Value) -> ArchiveInfo {
     let a = attrs(v);
     let s = |k: &str| a.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
     let i = |k: &str| a.get(k).and_then(Value::as_i64).unwrap_or(0);
-    let files = a
+    let files: Vec<FileInfo> = a
         .get("files")
         .and_then(Value::as_array)
         .map(|fs| {
@@ -95,7 +95,12 @@ fn info_from(v: &Value) -> ArchiveInfo {
         created_at: s("created_at"),
         algorithm: s("algorithm"),
         level: i("level"),
-        original_size: i("original_size"),
+        // The BFR header counts tar padding. Show users the size of their actual saves.
+        original_size: if files.is_empty() {
+            i("original_size")
+        } else {
+            files.iter().fold(0i64, |n, f| n.saturating_add(f.size))
+        },
         content_hash: s("content_hash"),
         file_count: i("file_count"),
         files,
@@ -135,7 +140,7 @@ pub fn build(spec: BuildSpec<'_>) -> Result<(ArchiveInfo, Vec<Root>)> {
         for (i, root) in spec.roots.iter().enumerate() {
             let name = format!("{i}");
             let kind = if root.is_file() { "file" } else { "dir" };
-            stage(root, &dir.path().join(&name))?;
+            stage(root, &dir.path().join(&name), spec.include, spec.exclude)?;
             roots.push(Root { name, path: root.to_string_lossy().into_owned(), kind: kind.into() });
         }
         (roots, Some(dir))
@@ -145,13 +150,8 @@ pub fn build(spec: BuildSpec<'_>) -> Result<(ArchiveInfo, Vec<Root>)> {
         m.insert("roots".into(), serde_json::to_value(&roots)?);
     }
     let src_dir = staged.as_ref().map_or_else(|| spec.roots[0].clone(), |d| d.path().to_path_buf());
-    // Include/exclude globs are relative to each root; staged roots live under `<i>/`.
-    let prefix_globs = |globs: &[String]| -> Vec<String> {
-        if staged.is_none() {
-            return globs.to_vec();
-        }
-        roots.iter().flat_map(|r| globs.iter().map(move |g| format!("{}/{g}", r.name))).collect()
-    };
+    // Multi-root archives have already been filtered, before copying into staging.
+    let globs = |patterns: &[String]| if staged.is_some() { Vec::new() } else { patterns.to_vec() };
     let v = bfr::port::build_backup(
         src_dir,
         spec.output.to_path_buf(),
@@ -159,8 +159,8 @@ pub fn build(spec: BuildSpec<'_>) -> Result<(ArchiveInfo, Vec<Root>)> {
         Some(spec.level),
         Some(source),
         Some(spec.owner),
-        Some(prefix_globs(spec.include)),
-        Some(prefix_globs(spec.exclude)),
+        Some(globs(spec.include)),
+        Some(globs(spec.exclude)),
     )
     .map_err(port_err)?;
     drop(staged);
@@ -184,7 +184,7 @@ fn has_hardlinks(dir: &Path) -> bool {
 }
 
 /// Copy a root into the staging tree as regular files, keeping modification times.
-fn stage(src: &Path, dst: &Path) -> Result<()> {
+fn stage(src: &Path, dst: &Path, include: &[String], exclude: &[String]) -> Result<()> {
     let copy = |from: &Path, to: &Path| -> Result<()> {
         if let Some(p) = to.parent() {
             std::fs::create_dir_all(p)?;
@@ -200,11 +200,11 @@ fn stage(src: &Path, dst: &Path) -> Result<()> {
         return copy(src, &dst.join(name));
     }
     std::fs::create_dir_all(dst)?;
-    for e in walkdir::WalkDir::new(src).follow_links(false).into_iter().filter_map(Result::ok) {
-        if e.file_type().is_file() {
-            let rel = e.path().strip_prefix(src).unwrap_or(e.path());
-            copy(e.path(), &dst.join(rel))?;
-        }
+    let files = bfr::port::iter_backup_files(src.to_owned(), Some(include.to_vec()), Some(exclude.to_vec()))
+        .map_err(port_err)?;
+    for file in files {
+        let rel = file.strip_prefix(src).map_err(|_| Error::invalid("File outside the source folder"))?;
+        copy(&file, &dst.join(rel))?;
     }
     Ok(())
 }

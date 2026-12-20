@@ -285,7 +285,12 @@ pub async fn download(engine: &Arc<Bonfire>, hub_id: i64) -> Result<i64> {
     let device_name = resp.headers().get("x-bonfire-device-name").and_then(|h| h.to_str().ok()).map(str::to_string);
     let dir = engine.backups_dir().join("from-hub");
     tokio::fs::create_dir_all(&dir).await?;
-    let out = dir.join(format!("{}-{hub_id}.bfr", util::slug(&meta.game_key.replace(':', "-"))));
+    // A duplicate ingest removes its incoming file. Never reuse a catalogued path.
+    let out = dir.join(format!(
+        "{}-{hub_id}-{}.bfr",
+        util::slug(&meta.game_key.replace(':', "-")),
+        uuid::Uuid::new_v4().simple()
+    ));
     let part = out.with_extension("bfr.part");
     let bytes = resp.bytes().await?;
     tokio::fs::write(&part, &bytes).await?;
