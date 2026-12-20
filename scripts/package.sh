@@ -17,7 +17,10 @@ case "${RUNNER_OS:-Linux}" in
     Windows)
         name=bonfire-windows-x86_64.zip
         cp target/release/bonfire.exe app/src-tauri/target/release/bonfire-desktop.exe packaging/windows/Install-BonfireService.ps1 "$stage/"
-        7z a -tzip "$out/$name" "$stage/*"
+        # Native Windows 7-Zip cannot resolve Git Bash's /tmp/.../* path.
+        # Give it literal names from the staging directory and test the finished ZIP.
+        (cd "$stage" && 7z a -tzip "$name" bonfire.exe bonfire-desktop.exe Install-BonfireService.ps1 && 7z t "$name")
+        mv -f "$stage/$name" "$out/$name"
         cp scripts/install.ps1 "$out/"
         ;;
     *) echo 'Unsupported release platform' >&2; exit 1 ;;
