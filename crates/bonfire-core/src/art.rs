@@ -35,23 +35,76 @@ async fn download(c: &reqwest::Client, url: &str, auth: Option<&str>) -> Result<
         t if t.contains("image/") => "img",
         _ => return Ok(None),
     };
-    let bytes = resp.bytes().await?;
-    Ok((bytes.len() > 512).then(|| (bytes.to_vec(), ext.to_string())))
+    let mut bytes = Vec::new();
+    let mut resp = resp;
+    while let Some(chunk) = resp.chunk().await? {
+        if bytes.len() + chunk.len() > 10 * 1024 * 1024 {
+            return Ok(None);
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok((bytes.len() > 512).then(|| (bytes, ext.to_string())))
 }
 
 fn save(engine: &Bonfire, game_id: i64, kind: &str, bytes: &[u8], ext: &str, url: &str) -> Result<()> {
     let dir = engine.paths.art_dir().join(game_id.to_string());
     std::fs::create_dir_all(&dir)?;
-    let path = dir.join(format!("{kind}.{ext}"));
-    std::fs::write(&path, bytes)?;
+    // Automatic downloads cannot replace an upload, even if the two finish concurrently.
+    let mode = if url == "upload" || url.starts_with("picked:") { "picked" } else { "auto" };
+    let path = dir.join(format!("{kind}.{mode}.{ext}"));
+    let mut staged = tempfile::NamedTempFile::new_in(&dir)?;
+    std::io::Write::write_all(&mut staged, bytes)?;
+    staged.persist(&path).map_err(|e| e.error)?;
     engine.db.set_art(game_id, kind, &path.to_string_lossy(), url)
 }
 
+fn updated(engine: &Bonfire, g: &Game) {
+    engine.emit(crate::events::Live::Artwork { id: g.id, user_id: g.user_id });
+    engine.emit(crate::events::Live::Game { id: g.id });
+}
+
+// Steam stores square icons under a content hash next to the named library images.
+fn local_steam(roots: &[std::path::PathBuf], appid: i64, file: &str) -> Option<(Vec<u8>, String)> {
+    for root in roots {
+        let dir = root.join("appcache/librarycache").join(appid.to_string());
+        let path = if file == "icon" {
+            let icon = std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).find(|p| {
+                p.file_stem()
+                    .and_then(|s| s.to_str())
+                    .is_some_and(|s| s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+                    && p.extension().is_some_and(|e| e == "jpg" || e == "png")
+            });
+            let Some(icon) = icon else { continue };
+            icon
+        } else {
+            dir.join(file)
+        };
+        if path.metadata().is_ok_and(|m| m.is_file() && m.len() <= 10 * 1024 * 1024)
+            && let Ok(bytes) = std::fs::read(&path)
+            && let Ok(ext) = image_type(&bytes)
+        {
+            return Some((bytes, ext.to_owned()));
+        }
+    }
+    None
+}
+
 async fn steam_cdn(engine: &Bonfire, c: &reqwest::Client, g: &Game, appid: i64) -> Result<usize> {
-    let files =
-        [("grid", "library_600x900.jpg"), ("hero", "library_hero.jpg"), ("logo", "logo.png"), ("icon", "header.jpg")];
+    let files = [("grid", "library_600x900.jpg"), ("hero", "library_hero.jpg"), ("logo", "logo.png"), ("icon", "icon")];
     let mut n = 0;
+    let roots = crate::scan::steam::roots(&engine.config().scan);
     for (kind, file) in files {
+        if engine.db.picked_art(g.id, kind)? {
+            continue;
+        }
+        if let Some((bytes, ext)) = local_steam(&roots, appid, file) {
+            save(engine, g.id, kind, &bytes, &ext, "steam-cache")?;
+            n += 1;
+            continue;
+        }
+        if file == "icon" {
+            continue;
+        }
         for base in [
             "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps",
             "https://cdn.cloudflare.steamstatic.com/steam/apps",
@@ -111,6 +164,9 @@ async fn sgdb(engine: &Bonfire, c: &reqwest::Client, g: &Game, key: &str) -> Res
         ("logo", "logos/game/{}"),
         ("icon", "icons/game/{}"),
     ] {
+        if engine.db.picked_art(g.id, kind)? || (g.steam_app_id.is_some() && engine.db.art(g.id, kind)?.is_some()) {
+            continue;
+        }
         let v = get(format!("{API}/{}", path.replace("{}", &sid.to_string()))).await?;
         let Some(url) = v.pointer("/data/0/url").and_then(Value::as_str) else { continue };
         if let Some((bytes, ext)) = download(c, url, None).await? {
@@ -140,11 +196,12 @@ pub async fn fetch(engine: &Arc<Bonfire>, game_id: i64) -> Result<usize> {
         n = steam_cdn(engine, &c, &g, appid).await?;
     }
     let key = cfg.art.steamgriddb_key.trim();
-    if n < 2 && !key.is_empty() && g.launcher != "emulator" {
+    if (g.steam_app_id.is_none() || engine.db.art_kinds(g.id)?.len() < 4) && !key.is_empty() && g.launcher != "emulator"
+    {
         n += sgdb(engine, &c, &g, key).await?;
     }
     if n > 0 {
-        engine.emit(crate::events::Live::Game { id: game_id });
+        updated(engine, &g);
     }
     Ok(n)
 }
@@ -155,7 +212,24 @@ pub async fn fetch_missing(engine: &Arc<Bonfire>) {
         return;
     }
     let Ok(games) = engine.games() else { return };
-    for g in games.into_iter().filter(|g| !g.has_art && !g.hidden && g.launcher != "emulator") {
+    for g in
+        games.into_iter().filter(|g| !g.hidden && g.launcher != "emulator" && (!g.has_art || g.steam_app_id.is_some()))
+    {
+        if g.has_art
+            && let Some(id) = g.steam_app_id
+        {
+            // Older versions used a wide Steam header for icons. Upgrade it from the
+            // local cache without redownloading the rest of the library on every scan.
+            let icon = engine.db.art(g.id, "icon").ok().flatten();
+            if icon.as_ref().is_none_or(|p| !p.contains("icon.auto."))
+                && !engine.db.picked_art(g.id, "icon").unwrap_or(true)
+                && let Some((bytes, ext)) = local_steam(&crate::scan::steam::roots(&engine.config().scan), id, "icon")
+                && save(engine, g.id, "icon", &bytes, &ext, "steam-cache").is_ok()
+            {
+                updated(engine, &g);
+            }
+            continue;
+        }
         if g.steam_app_id.is_none() && engine.config().art.steamgriddb_key.trim().is_empty() {
             continue;
         }
@@ -235,12 +309,14 @@ pub async fn candidates(engine: &Bonfire, game_id: i64, kind: &str, sgdb_game: O
     let g = engine.game(game_id)?;
     let c = client()?;
     let mut out = Vec::new();
-    if let Some(appid) = g.steam_app_id {
+    if let Some(appid) = g.steam_app_id
+        && kind != "icon"
+    {
         let file = match kind {
             "grid" => "library_600x900.jpg",
             "hero" => "library_hero.jpg",
             "logo" => "logo.png",
-            _ => "header.jpg",
+            _ => unreachable!(),
         };
         let url = format!("https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/{appid}/{file}");
         out.push(Candidate {
@@ -298,12 +374,12 @@ pub async fn choose(engine: &Bonfire, game_id: i64, kind: &str, url: &str) -> Re
     if !allowed_url(url) {
         return Err(Error::invalid("art can only come from Steam or SteamGridDB"));
     }
-    engine.game(game_id)?;
+    let g = engine.game(game_id)?;
     let c = client()?;
     let (bytes, ext) =
         download(&c, url, None).await?.ok_or_else(|| Error::other("that image could not be downloaded"))?;
-    save(engine, game_id, kind, &bytes, &ext, url)?;
-    engine.emit(crate::events::Live::Game { id: game_id });
+    save(engine, game_id, kind, &bytes, &ext, &format!("picked:{url}"))?;
+    updated(engine, &g);
     Ok(())
 }
 
@@ -315,6 +391,14 @@ pub fn upload(engine: &Bonfire, game_id: i64, kind: &str, bytes: &[u8]) -> Resul
     if bytes.len() > 10 * 1024 * 1024 {
         return Err(Error::invalid("the image is larger than 10 MiB"));
     }
+    let ext = image_type(bytes)?;
+    let g = engine.game(game_id)?;
+    save(engine, game_id, kind, bytes, ext, "upload")?;
+    updated(engine, &g);
+    Ok(())
+}
+
+fn image_type(bytes: &[u8]) -> Result<&'static str> {
     let ext = if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         "png"
     } else if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
@@ -324,15 +408,7 @@ pub fn upload(engine: &Bonfire, game_id: i64, kind: &str, bytes: &[u8]) -> Resul
     } else {
         return Err(Error::invalid("use a PNG, JPEG or WebP image"));
     };
-    engine.game(game_id)?;
-    // Another kind's old file with a different extension must not linger.
-    let dir = engine.paths.art_dir().join(game_id.to_string());
-    for old in ["png", "jpg", "webp", "img"] {
-        let _ = std::fs::remove_file(dir.join(format!("{kind}.{old}")));
-    }
-    save(engine, game_id, kind, bytes, ext, "upload")?;
-    engine.emit(crate::events::Live::Game { id: game_id });
-    Ok(())
+    Ok(ext)
 }
 
 #[cfg(test)]

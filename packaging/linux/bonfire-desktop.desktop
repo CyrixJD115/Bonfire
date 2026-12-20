@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Bonfire
+GenericName=Game save backup
+Comment=Back up saves and custom folders from the system tray
+Exec=bonfire-desktop
+Icon=bonfire-desktop
+Terminal=false
+Categories=Utility;Archiving;
+Keywords=saves;backup;steam;proton;emulator;
+StartupNotify=false

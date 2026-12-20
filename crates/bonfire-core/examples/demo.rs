@@ -1,6 +1,4 @@
-//! A demo install for screenshots and trying the companion without touching real saves:
-//! `cargo run -p bonfire-desk --example demo -- /tmp/bonfire-demo`, then
-//! `BONFIRE_CONFIG_DIR=/tmp/bonfire-demo/config BONFIRE_DATA_DIR=/tmp/bonfire-demo/data bonfire-desk --panel`.
+//! Throwaway install for UI and service smoke tests. Pass the path of a folder that does not exist yet.
 
 use std::path::{Path, PathBuf};
 
@@ -31,9 +29,10 @@ fn game(engine: &Bonfire, key: &str, title: &str, launcher: Launcher, dir: &Path
 #[tokio::main(flavor = "multi_thread")]
 async fn main() {
     let home = PathBuf::from(std::env::args().nth(1).expect("usage: demo <folder>"));
-    let _ = std::fs::remove_dir_all(&home);
+    assert!(!home.exists(), "Choose a new directory for the demo");
     let engine = Bonfire::open(Paths::rooted(&home)).unwrap();
     let mut c = engine.config();
+    c.general.setup_complete = true;
     c.general.device_name = "Desktop PC".into();
     c.server.hub_enabled = true;
     c.scan.on_startup = false;

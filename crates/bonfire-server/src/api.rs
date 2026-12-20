@@ -61,6 +61,7 @@ pub fn routes() -> Router<AppState> {
         .route("/backups/{id}", get(backup).patch(patch_backup).delete(delete_backup))
         .route("/backups/{id}/verify", post(verify_backup))
         .route("/backups/{id}/restore", post(restore_backup))
+        .route("/backups/{id}/restore-plan", post(restore_plan))
         .route("/backups/{id}/download", get(download_backup))
         .route("/backups/{id}/upload", post(upload_backup))
         .route("/backups/{id}/recompress", post(recompress_backup))
@@ -68,6 +69,7 @@ pub fn routes() -> Router<AppState> {
         .route("/backups/{id}/compare/{other}", get(compare_backups))
         .route("/storage/optimize", post(optimize))
         .route("/events", get(events))
+        .route("/notifications", get(notifications).put(read_notifications))
         .route("/settings", get(settings).put(put_settings))
         .route("/storage", get(storage))
         .route("/tokens", get(tokens).post(create_token))
@@ -276,6 +278,8 @@ async fn ws_loop(st: AppState, me: Me, mut socket: WebSocket) {
         tokio::select! {
             msg = rx.recv() => match msg {
                 Ok(live) => {
+                    if let bonfire_core::events::Live::NotificationsRead { user_id, .. } | bonfire_core::events::Live::Artwork { user_id, .. } = &live
+                        && *user_id != me.id { continue; }
                     // Each user sees their own activity (admins also see system events).
                     if let bonfire_core::events::Live::Event(ev) = &live
                         && !(ev.user_id == Some(me.id) || (me.admin && ev.user_id.is_none()))
@@ -444,7 +448,8 @@ async fn add_location(
 
 #[derive(Deserialize)]
 struct EnabledReq {
-    enabled: bool,
+    enabled: Option<bool>,
+    pair_key: Option<String>,
 }
 
 async fn toggle_location(
@@ -453,7 +458,14 @@ async fn toggle_location(
     Path((id, loc)): Path<(i64, i64)>,
     Json(p): Json<EnabledReq>,
 ) -> ApiResult<Json<Value>> {
-    st.engine.db.set_location_enabled(id, loc, p.enabled)?;
+    st.engine.game_of(st.engine.owner, id)?;
+    if let Some(key) = p.pair_key {
+        st.engine.db.set_location_pair(id, loc, &key)?;
+    }
+    if let Some(enabled) = p.enabled {
+        st.engine.db.set_location_enabled(id, loc, enabled)?;
+        st.engine.emit(bonfire_core::events::Live::Library);
+    }
     st.engine.emit(bonfire_core::events::Live::Game { id });
     Ok(Json(json!(st.engine.db.locations(id)?)))
 }
@@ -463,7 +475,9 @@ async fn delete_location(
     _a: Admin,
     Path((id, loc)): Path<(i64, i64)>,
 ) -> ApiResult<Json<Value>> {
+    st.engine.game_of(st.engine.owner, id)?;
     st.engine.db.delete_user_location(id, loc)?;
+    st.engine.emit(bonfire_core::events::Live::Library);
     st.engine.emit(bonfire_core::events::Live::Game { id });
     Ok(Json(json!(st.engine.db.locations(id)?)))
 }
@@ -473,13 +487,12 @@ async fn art(State(st): State<AppState>, me: Me, Path((id, kind)): Path<(i64, St
     let path = st.engine.db.art(id, &kind)?.ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "no art"))?;
     let bytes = tokio::fs::read(&path).await?;
     let mime = mime_guess::from_path(&path).first_or_octet_stream();
-    Ok(([(header::CONTENT_TYPE, mime.to_string()), (header::CACHE_CONTROL, "private, max-age=86400".into())], bytes)
+    Ok(([(header::CONTENT_TYPE, mime.to_string()), (header::CACHE_CONTROL, "private, no-cache".into())], bytes)
         .into_response())
 }
 
 async fn refresh_art(State(st): State<AppState>, me: Me, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     own_game(&st, &me, id)?;
-    st.engine.db.clear_art(id)?;
     let n = bonfire_core::art::fetch(&st.engine, id).await?;
     Ok(Json(json!({"fetched": n})))
 }
@@ -489,8 +502,18 @@ async fn game_hub_backups(State(st): State<AppState>, me: Me, Path(id): Path<i64
     Ok(Json(corehub::remote_backups(&st.engine, &g.key).await?))
 }
 
-async fn add_source(State(st): State<AppState>, _a: Admin, Json(src): Json<CustomSource>) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(st.engine.add_custom_source(&src)?)))
+#[derive(Deserialize)]
+struct SourceRequest {
+    #[serde(flatten)]
+    source: CustomSource,
+    #[serde(default)]
+    sync_key: String,
+    #[serde(default)]
+    pair_key: String,
+}
+
+async fn add_source(State(st): State<AppState>, _a: Admin, Json(src): Json<SourceRequest>) -> ApiResult<Json<Value>> {
+    Ok(Json(json!(st.engine.add_paired_source(&src.source, &src.sync_key, &src.pair_key)?)))
 }
 
 // ---- backups ------------------------------------------------------------------
@@ -546,6 +569,27 @@ async fn delete_backup(State(st): State<AppState>, me: Me, Path(id): Path<i64>) 
 async fn verify_backup(State(st): State<AppState>, me: Me, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     own_backup(&st, &me, id)?;
     Ok(Json(json!(st.engine.verify_backup(id).await?)))
+}
+
+async fn restore_plan(
+    State(st): State<AppState>,
+    me: Me,
+    Path(id): Path<i64>,
+    Json(opts): Json<RestoreOptions>,
+) -> ApiResult<Json<Value>> {
+    let b = own_backup(&st, &me, id)?;
+    if b.user_id != st.engine.owner || me.id != st.engine.owner {
+        return Err(ApiError::forbidden("Preview the restore on the device that owns the saves"));
+    }
+    let (_, info) = st.engine.backup_info(id)?;
+    let plan = st.engine.restore_plan(&b, &info, &opts)?;
+    Ok(Json(json!(
+        plan.into_iter()
+            .map(|(root, destination)| json!({
+                "original":root.path, "destination":destination, "pair_key":info.source["pairs"][&root.path]
+            }))
+            .collect::<Vec<_>>()
+    )))
 }
 
 async fn restore_backup(
@@ -615,6 +659,38 @@ async fn optimize(State(st): State<AppState>, _a: Admin) -> ApiResult<(StatusCod
 
 async fn upload_backup(State(st): State<AppState>, _a: Admin, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     Ok(Json(json!({"hub_id": corehub::upload_backup(&st.engine, id).await?})))
+}
+
+#[derive(Deserialize)]
+struct InboxQuery {
+    #[serde(default)]
+    count_only: bool,
+}
+
+async fn notifications(State(st): State<AppState>, me: Me, Query(q): Query<InboxQuery>) -> ApiResult<Json<Value>> {
+    let db = &st.engine.db;
+    let through = db.meta(&format!("notifications_read:{}", me.id))?.and_then(|s| s.parse::<i64>().ok()).unwrap_or(0);
+    let events = db.notifications(me.id, me.admin)?;
+    let unread = events.iter().take_while(|e| e.id > through).count();
+    if q.count_only {
+        return Ok(Json(json!({"unread":unread})));
+    }
+    Ok(Json(json!({"events":events,"through":through,"unread":unread})))
+}
+
+#[derive(Deserialize)]
+struct ReadNotifications {
+    through: i64,
+}
+
+async fn read_notifications(
+    State(st): State<AppState>,
+    me: Me,
+    Json(r): Json<ReadNotifications>,
+) -> ApiResult<Json<Value>> {
+    let through = st.engine.db.read_notifications(me.id, me.admin, r.through)?;
+    st.engine.emit(bonfire_core::events::Live::NotificationsRead { user_id: me.id, through });
+    Ok(Json(json!({"through":through})))
 }
 
 async fn events(State(st): State<AppState>, me: Me, Query(q): Query<ListQ>) -> ApiResult<Json<Value>> {
@@ -778,6 +854,8 @@ struct BrowseQ {
     path: Option<String>,
     #[serde(default)]
     hidden: bool,
+    #[serde(default)]
+    files: bool,
 }
 
 async fn browse(_a: Admin, Query(q): Query<BrowseQ>) -> ApiResult<Json<Value>> {
@@ -787,14 +865,23 @@ async fn browse(_a: Admin, Query(q): Query<BrowseQ>) -> ApiResult<Json<Value>> {
         .map(|p| bonfire_core::util::expand_tilde(std::path::Path::new(p.trim())))
         .unwrap_or_else(bonfire_core::paths::home);
     let rd = std::fs::read_dir(&path).map_err(|e| ApiError::bad_request(format!("{}: {e}", path.display())))?;
-    let mut dirs: Vec<Value> = rd
-        .filter_map(Result::ok)
-        .filter(|e| e.path().is_dir())
-        .map(|e| e.file_name().to_string_lossy().into_owned())
-        .filter(|n| q.hidden || !n.starts_with('.'))
-        .map(|n| json!({"name": n, "path": path.join(&n)}))
-        .collect();
-    dirs.sort_by_key(|d| d["name"].as_str().unwrap_or_default().to_lowercase());
+    let mut dirs = Vec::new();
+    let mut files = Vec::new();
+    for entry in rd.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !q.hidden && name.starts_with('.') {
+            continue;
+        }
+        let item = entry.path();
+        if item.is_dir() {
+            dirs.push(json!({"name": name, "path": item}));
+        } else if q.files && item.is_file() {
+            files.push(json!({"name": name, "path": item}));
+        }
+    }
+    for entries in [&mut dirs, &mut files] {
+        entries.sort_by_cached_key(|e| e["name"].as_str().unwrap_or_default().to_lowercase());
+    }
     let shortcuts: Vec<Value> = [
         ("Home", bonfire_core::paths::home()),
         ("Documents", bonfire_core::paths::documents()),
@@ -809,6 +896,7 @@ async fn browse(_a: Admin, Query(q): Query<BrowseQ>) -> ApiResult<Json<Value>> {
         "path": path,
         "parent": path.parent(),
         "dirs": dirs,
+        "files": files,
         "shortcuts": shortcuts,
     })))
 }

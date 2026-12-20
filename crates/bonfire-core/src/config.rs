@@ -134,6 +134,7 @@ pub struct Scan {
     pub itch: bool,
     pub recomp: bool,
     pub emulators: bool,
+    pub minecraft: bool,
     /// Rescan launchers on startup.
     pub on_startup: bool,
     /// Ludusavi manifest refresh period.
@@ -142,10 +143,15 @@ pub struct Scan {
     pub extra_steam_roots: Vec<String>,
     /// Extra Heroic config roots.
     pub extra_heroic_roots: Vec<String>,
+    /// Extra Epic manifest directories, itch app roots and portable emulator installs.
+    pub extra_epic_roots: Vec<String>,
+    pub extra_itch_roots: Vec<String>,
+    /// One entry per portable install, e.g. retroarch=/mnt/sd/RetroArch.
+    pub extra_emulator_roots: Vec<String>,
     /// Extra Wine prefixes to look for Windows saves in (matched by Ludusavi title).
     pub extra_wine_prefixes: Vec<String>,
     /// One game per title for emulators that keep every game's saves in one folder
-    /// (RetroArch, Dolphin, PPSSPP, RPCS3) instead of one source per emulator.
+    /// (RetroArch, Dolphin, PPSSPP, RPCS3, PCSX2, DuckStation) instead of one source per emulator.
     pub split_emulator_saves: bool,
     /// Back up Windows registry keys (Ludusavi `registry` rules) — inside Wine/Proton
     /// prefixes, and the real registry on Windows.
@@ -165,10 +171,14 @@ impl Default for Scan {
             itch: true,
             recomp: true,
             emulators: true,
+            minecraft: true,
             on_startup: true,
             manifest_ttl_days: 7,
             extra_steam_roots: Vec::new(),
             extra_heroic_roots: Vec::new(),
+            extra_epic_roots: Vec::new(),
+            extra_itch_roots: Vec::new(),
+            extra_emulator_roots: Vec::new(),
             extra_wine_prefixes: Vec::new(),
             split_emulator_saves: true,
             registry: true,
@@ -245,7 +255,7 @@ impl Default for Reminders {
     }
 }
 
-/// The native desktop companion (`bonfire-desk`): tray, notifications and quick windows.
+/// The Tauri desktop app: tray, notifications and quick windows.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Desktop {
@@ -253,6 +263,7 @@ pub struct Desktop {
     /// `browser`.
     pub dashboard: String,
     pub notify_backups: bool,
+    pub notify_restores: bool,
     pub notify_errors: bool,
     pub notify_game_start: bool,
     pub notify_conflicts: bool,
@@ -265,6 +276,7 @@ impl Default for Desktop {
         Desktop {
             dashboard: "app".into(),
             notify_backups: false,
+            notify_restores: true,
             notify_errors: true,
             notify_game_start: true,
             notify_conflicts: true,

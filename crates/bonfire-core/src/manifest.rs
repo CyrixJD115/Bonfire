@@ -54,7 +54,7 @@ pub fn collect(
             continue;
         };
         for f in files {
-            let Ok(meta) = std::fs::metadata(&f) else { continue };
+            let meta = std::fs::metadata(&f)?;
             if !meta.is_file() {
                 continue;
             }
@@ -65,12 +65,12 @@ pub fn collect(
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .get(&f)
-                .filter(|(s, m, _)| *s == size && (*m - mtime).abs() < 1e-6)
+                .filter(|(s, m, _)| *s == size && *m == mtime)
                 .map(|(_, _, h)| h.clone());
             let sha256 = match cached {
                 Some(h) => h,
                 None => {
-                    let Ok(h) = sha256_file(&f) else { continue };
+                    let h = sha256_file(&f)?;
                     cache
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -102,19 +102,33 @@ pub fn data_hash(files: &[FileRecord]) -> String {
 /// relative to its save folder, and its content. Two devices with the same saves (in
 /// `/home/you/...` and `/home/deck/...`) get the same hash.
 pub fn sync_hash(files: &[FileRecord], roots: &[PathBuf]) -> String {
-    let roots: Vec<String> = roots.iter().map(|r| r.to_string_lossy().replace('\\', "/")).collect();
+    sync_hash_paired(files, roots, &crate::pairing::Pairs::new())
+}
+
+pub fn sync_hash_paired(files: &[FileRecord], roots: &[PathBuf], pairs: &crate::pairing::Pairs) -> String {
+    let mut roots: Vec<_> = roots
+        .iter()
+        .map(|r| {
+            let p = r.to_string_lossy();
+            (p.replace('\\', "/"), pairs.get(p.as_ref()))
+        })
+        .collect();
+    roots.sort_by_key(|(r, _)| std::cmp::Reverse(r.len()));
     let mut rel: Vec<(String, &str)> = files
         .iter()
         .map(|f| {
             let r = roots
                 .iter()
-                .filter_map(|root| {
+                .find_map(|(root, pair)| {
                     if f.path == *root {
-                        return Some(f.path.rsplit('/').next().unwrap_or_default().to_string());
+                        return Some(pair.map_or_else(
+                            || f.path.rsplit('/').next().unwrap_or_default().to_string(),
+                            |name| format!("\0{name}\0"),
+                        ));
                     }
-                    f.path.strip_prefix(&format!("{}/", root.trim_end_matches('/'))).map(str::to_string)
+                    let rest = f.path.strip_prefix(root.trim_end_matches('/'))?.strip_prefix('/')?;
+                    Some(pair.map_or_else(|| rest.to_string(), |name| format!("\0{name}\0{rest}")))
                 })
-                .min_by_key(String::len)
                 .unwrap_or_else(|| f.path.clone());
             (r, f.sha256.as_str())
         })

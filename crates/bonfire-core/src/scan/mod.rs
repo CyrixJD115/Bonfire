@@ -55,21 +55,48 @@ pub fn scan_all(cfg: &ScanConfig, manifest: &Manifest, include_config: bool) -> 
         guarded(Launcher::Lutris, cfg.lutris, lutris::scan),
         guarded(Launcher::Bottles, cfg.bottles, other::scan_bottles),
         guarded(Launcher::Legendary, cfg.legendary, other::scan_legendary),
-        guarded(Launcher::Epic, cfg.epic_windows, other::scan_epic_windows),
+        guarded(Launcher::Epic, cfg.epic_windows, || other::scan_epic(cfg)),
         guarded(Launcher::Gog, cfg.gog_windows, other::scan_gog_windows),
-        guarded(Launcher::Itch, cfg.itch, other::scan_itch),
+        guarded(Launcher::Itch, cfg.itch, || other::scan_itch(cfg)),
         guarded(Launcher::Recomp, cfg.recomp, recomp::scan),
-        guarded(Launcher::Emulator, cfg.emulators, || emulators::scan(cfg.split_emulator_saves)),
+        guarded(Launcher::Minecraft, cfg.minecraft, other::scan_minecraft),
+        guarded(Launcher::Emulator, cfg.emulators, || emulators::scan(cfg)),
         guarded(Launcher::Wine, !cfg.extra_wine_prefixes.is_empty(), || other::scan_wine_prefixes(cfg, manifest)),
     ];
     for found in &mut all {
         for game in &mut found.games {
             attach_manifest(game, manifest, include_config);
         }
+        merge_games(&mut found.games);
         found.status.games = found.games.len();
         found.status.with_saves = found.games.iter().filter(|g| g.saves.iter().any(|s| s.path.exists())).count();
     }
     all
+}
+
+/// A game in two libraries (e.g. native and Flatpak) must not lose the first
+/// library's saves when the second record is written to the database.
+fn merge_games(games: &mut Vec<Detected>) {
+    let mut merged: indexmap::IndexMap<String, Detected> = indexmap::IndexMap::new();
+    for game in games.drain(..) {
+        if let Some(existing) = merged.get_mut(&game.key) {
+            for candidate in game.saves {
+                add_candidate(&mut existing.saves, candidate);
+            }
+            existing.include.extend(game.include);
+            existing.include.sort();
+            existing.include.dedup();
+            existing.install_dir = existing.install_dir.take().or(game.install_dir);
+            existing.wine_prefix = existing.wine_prefix.take().or(game.wine_prefix);
+        } else {
+            merged.insert(game.key.clone(), game);
+        }
+    }
+    *games = merged.into_values().collect();
+}
+
+pub fn extra_paths(roots: &[String]) -> impl Iterator<Item = PathBuf> + '_ {
+    roots.iter().map(|p| crate::util::expand_tilde(Path::new(p.trim()))).filter(|p| p.is_absolute())
 }
 
 /// A scanner that panics or is disabled must not take the others down.
@@ -89,11 +116,17 @@ fn guarded(launcher: Launcher, enabled: bool, f: impl FnOnce() -> Found) -> Foun
 
 /// Look the game up in the manifest and add the locations its rules resolve to.
 pub fn attach_manifest(game: &mut Detected, manifest: &Manifest, include_config: bool) {
+    if game.launcher == Some(Launcher::Minecraft) {
+        return;
+    }
     let entry = match (game.launcher, game.steam_app_id) {
         (_, Some(id)) => manifest.by_steam_id(id),
         _ => None,
     }
     .or_else(|| match game.launcher {
+        Some(Launcher::Heroic) if game.key.starts_with("heroic:gog:") => {
+            game.store_id.parse().ok().and_then(|id| manifest.by_gog_id(id))
+        }
         Some(Launcher::Gog) => game.store_id.parse().ok().and_then(|id| manifest.by_gog_id(id)),
         Some(Launcher::Lutris) => manifest.by_lutris_slug(&game.store_id),
         _ => None,
@@ -120,6 +153,7 @@ pub fn attach_manifest(game: &mut Detected, manifest: &Manifest, include_config:
             _ => Some("epic"),
         },
         Some(Launcher::Gog) => Some("gog"),
+        Some(Launcher::Itch) => Some("itch"),
         _ => None,
     };
     let roots: Vec<Option<PathBuf>> = if game.roots.is_empty() {

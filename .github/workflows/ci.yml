@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a release from main after all tests pass
+        type: boolean
+        default: false
 
 # A newer push to the same branch makes the older run pointless.
 concurrency:
@@ -43,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-24.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -59,84 +64,90 @@ jobs:
         if: runner.os == 'Linux'
         run: cargo fmt --all --check
       - name: Lint
-        run: cargo clippy --workspace --all-targets
+        run: cargo clippy --locked --workspace --all-targets
       - name: Tests (engine, server, CLI)
-        run: cargo test -p bonfire-core -p bonfire-server -p bonfire
-      - name: Desktop companion (iced)
-        run: cargo test -p bonfire-desk && cargo build --release -p bonfire-desk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bonfire-desk-${{ runner.os }}
-          path: |
-            target/release/bonfire-desk
-            target/release/bonfire-desk.exe
-          if-no-files-found: ignore
+        run: cargo test --locked -p bonfire-core -p bonfire-server -p bonfire
+        env:
+          # Windows: install a fake Epic and GOG Galaxy game machine-wide (ephemeral runner).
+          BONFIRE_CI_SYSTEM_TESTS: "1"
+      - name: CLI against a running Bonfire (one engine per install)
+        shell: bash
+        run: |
+          cargo build --locked -p bonfire -p bonfire-core --bins --example demo
+          ./target/debug/examples/demo "$RUNNER_TEMP/demo"
+          home="$RUNNER_TEMP/demo"
+          ./target/debug/bonfire --home "$home" serve --port 0 --no-scan --no-watch > serve.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do [ -f "$home/data/runtime.json" ] && break; sleep 1; done
+          cat "$home/data/runtime.json"
+          # A second engine on the same install is refused.
+          if ./target/debug/bonfire --home "$home" serve --port 0 --no-scan --no-watch; then
+            echo "a second serve started"; exit 1
+          fi
+          # The CLI hands the checkpoint to the running one.
+          ./target/debug/bonfire --home "$home" checkpoint "DARK SOULS III" --note "from CI"
+          ./target/debug/bonfire --home "$home" backups "DARK SOULS III" | tee backups.txt
+          grep -q '"from CI"' backups.txt
 
-  companion:
-    name: Companion on ${{ matrix.os }}
+      - if: runner.os != 'macOS'
+        run: cargo build --locked --release -p bonfire
+      - if: runner.os != 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bonfire-cli-${{ runner.os }}
+          path: |
+            target/release/bonfire
+            target/release/bonfire.exe
+          if-no-files-found: error
+
+  tauri:
+    name: Desktop (${{ matrix.os }})
     needs: ui
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-24.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - uses: actions/download-artifact@v4
         with:
-          name: ui-build
-          path: ui/build
-      - name: Display and session bus (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y xvfb dbus-x11 xauth libxkbcommon-x11-0
-      - name: Build
-        run: cargo build -p bonfire-desk --examples --bins
-      - name: Demo install
-        run: cargo run -p bonfire-desk --example demo -- "$RUNNER_TEMP/demo"
-      - name: Open every window on this OS and capture it
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            app/src-tauri
+      - if: runner.os == 'Linux'
         run: |
-          mkdir -p shots
-          wrap=""
-          if [ "$RUNNER_OS" = "Linux" ]; then wrap="xvfb-run -a dbus-run-session --"; fi
-          for w in panel sync new; do
-            out="shots/desk-$w-$RUNNER_OS.png"
-            BONFIRE_CONFIG_DIR="$RUNNER_TEMP/demo/config" BONFIRE_DATA_DIR="$RUNNER_TEMP/demo/data" \
-              BONFIRE_DESK_WINDOW=$w BONFIRE_DESK_SCREENSHOT="$PWD/$out" BONFIRE_LOG=info \
-              $wrap ./target/debug/bonfire-desk
-            test -s "$out" || { echo "no screenshot of the $w window"; exit 1; }
-            echo "captured $out"
-          done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: companion-screenshots-${{ runner.os }}
-          path: shots/
-
-  tauri:
-    name: Desktop window (Tauri)
-    needs: ui
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: app/src-tauri
-      - run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev xvfb xauth dbus-x11
       - uses: actions/download-artifact@v4
         with:
           name: ui-build
           path: ui/build
-      - run: cargo check
+      - name: Check desktop
         working-directory: app/src-tauri
+        shell: bash
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets
+          cargo test --locked
+      - run: cargo build --locked --release --features tauri/custom-protocol
+        working-directory: app/src-tauri
+      - name: Drive the tray menu against a temporary install
+        if: runner.os == 'Linux'
+        run: |
+          cargo build --locked -p bonfire-core --example demo
+          xvfb-run -a dbus-run-session -- bash scripts/test-tray.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bonfire-desktop-${{ runner.os }}
+          path: |
+            app/src-tauri/target/release/bonfire-desktop
+            app/src-tauri/target/release/bonfire-desktop.exe
+          if-no-files-found: error
 
   docker:
     name: Docker image
@@ -165,3 +176,67 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:21465/api/v1/games -H 'x-forwarded-for: 1.2.3.4')" = "401"
       - if: always()
         run: docker logs bonfire || true
+
+  package:
+    name: Package (${{ matrix.os }})
+    needs: [test, tauri]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bonfire-cli-${{ runner.os }}
+          path: target/release
+      - uses: actions/download-artifact@v4
+        with:
+          name: bonfire-desktop-${{ runner.os }}
+          path: app/src-tauri/target/release
+      - shell: bash
+        run: bash scripts/package.sh
+      - name: Test Linux installer in an empty home
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-0 libayatana-appindicator3-1 libxdo3
+          export HOME="$RUNNER_TEMP/clean home" BONFIRE_PACKAGE_DIR="$PWD/dist"
+          bash dist/install.sh --manual --no-launch
+          "$HOME/.local/bin/bonfire" --version
+      - name: Test Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:BONFIRE_PACKAGE_DIR = "$PWD\dist"
+          ./dist/install.ps1 -Mode Manual -NoLaunch
+          if (!(Test-Path "$env:LOCALAPPDATA\Programs\Bonfire\bonfire-desktop.exe")) { throw 'Desktop missing from package' }
+          & "$env:LOCALAPPDATA\Programs\Bonfire\bonfire.exe" --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ runner.os }}
+          path: dist
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: [package, docker]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: dist
+      - name: Publish verified packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=v$(node -p "require('./ui/package.json').version")
+          grep -F "$tag" dist/install.sh
+          grep -F "$tag" dist/install.ps1
+          gh release create "$tag" --target "$GITHUB_SHA" --title "Bonfire $tag" --generate-notes dist/*

@@ -8,6 +8,33 @@ devices — including the games no launcher backs up for you.
 > just gone. Bonfire is the checkpoint you can always return to: a replacement for Steam
 > Cloud that works for every launcher, emulator and recomp — and for games with no cloud at all.
 
+## Install Bonfire
+
+Download the [latest release](https://github.com/CyrixJD115/Bonfire/releases/latest) or run one command as your normal user. Quit any running desktop instance before upgrading.
+
+**Linux x86-64**
+
+```sh
+curl -fsSL https://github.com/CyrixJD115/Bonfire/releases/latest/download/install.sh | bash
+```
+
+The Linux build needs GTK 3, WebKitGTK 4.1 and an AppIndicator host for the system tray.
+On Ubuntu 24.04 install `libwebkit2gtk-4.1-0 libayatana-appindicator3-1 libxdo3`.
+On Arch use `webkit2gtk-4.1 libayatana-appindicator xdotool`.
+
+**Windows x64** in PowerShell with the WebView2 runtime installed
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod https://github.com/CyrixJD115/Bonfire/releases/latest/download/install.ps1)))
+```
+
+Each script verifies the downloaded package against the release SHA-256 checksum before installing. You can review the [Linux](scripts/install.sh) or [Windows](scripts/install.ps1) script first.
+
+1. **Manual** opens setup now. Start Bonfire yourself next time. Closing the main window leaves the tray running until you select **Quit**.
+2. **Background** opens setup now and starts backups at sign-in. Linux runs a systemd user service plus a tray client. Windows runs the engine inside the tray app under your account. See [service setup](docs/DESKTOP.md) for the separate Windows service option.
+
+Open **Library → Edit artwork** to switch posters, banners, title art and icons. Choose **Harbor** in appearance settings for the new blue theme. Existing theme preferences are preserved.
+
 ## What it covers
 
 | Source | How saves are found |
@@ -15,11 +42,12 @@ devices — including the games no launcher backs up for you.
 | **Steam** (native, Flatpak, Snap, Windows) | every library folder; Proton prefixes (`compatdata/<appid>/pfx`); the Steam Cloud mirror (`userdata/<user>/<appid>/remote`); Ludusavi rules |
 | **Heroic** (Epic, GOG, Amazon, sideloaded; native + Flatpak) | Heroic's game configs and store caches, cloud-save folders resolved inside each Wine prefix; Ludusavi rules |
 | **Lutris, Bottles, Legendary, itch.io** | their databases/configs and Wine prefixes; Ludusavi rules |
-| **Epic Games / GOG Galaxy on Windows** | launcher manifests / registry; Ludusavi rules |
+| **Epic Games / GOG Galaxy** | Epic manifests on Windows or in Wine, Galaxy registry entries on Windows and Ludusavi rules |
 | **Any Wine prefix** you add | the folders inside it, matched against the Ludusavi database |
-| **Emulators** | RetroArch, Dolphin, PCSX2, RPCS3, PPSSPP, DuckStation, Ryujinx, Eden/Citron/Sudachi/Suyu/yuzu, Cemu, Azahar/Citra, Vita3K, ScummVM, shadPS4, Xenia (native, Flatpak, Windows) |
+| **Emulators** | RetroArch, Dolphin, PCSX2, RPCS3, PPSSPP, DuckStation, Ryujinx, Eden/Citron/Sudachi/Suyu/yuzu, Cemu, Azahar/Citra, Vita3K, ScummVM, mGBA, melonDS, shadPS4, Xenia (native, Flatpak, Windows) |
+| **Minecraft** | Vanilla, Prism Launcher, MultiMC, PolyMC, CurseForge and Modrinth profiles with Java worlds |
 | **[RecompLauncher](https://github.com/elripalda/RecompLauncher)** | its `library.json`, the save templates it uses itself (`rlsave.json` spots), your own save folders, known recomp defaults |
-| **Custom folders** | any path, with include/exclude globs |
+| **Custom files and folders** | local paths, optional folder filters and pairing names for different devices |
 
 Save locations for ~53,000 games come from the community
 [Ludusavi manifest](https://github.com/mtkennerly/ludusavi-manifest), resolved with the full
@@ -41,11 +69,11 @@ case-insensitive Windows paths inside Wine/Proton prefixes.
 - **One platform, two roles**: every install backs up its own machine; any install can also be
   the **hub** your other devices sync to (pairing codes, device tokens, retrying uploads,
   fetch another device's backup to restore it here).
-- **Desktop app** (Tauri) with a **system tray**: back up all, pause, start with the system,
-  notifications; closing the window keeps it running. Or headless: `bonfire serve`, Docker.
-- **Native companion** (`bonfire-desk`, iced): the tray with the summary and everyday actions,
-  native windows for conflicts, new games and reminders, notifications with buttons; opens the
-  dashboard in the Bonfire window or your browser. Runs the engine itself when nothing else does.
+- **Desktop app** with a Tauri tray, native popups and a Svelte notification center.
+  See what is running, review conflicts and new games, pause automation or take a checkpoint.
+  Closing the dashboard leaves the tray running. The desktop can also connect to a service.
+- **Portable saves** with named locations for the same game on different machines.
+  Preview restore destinations and export copies to a separate folder.
 - **Web UI** (SvelteKit + Tailwind): overview, library with artwork (Steam CDN / SteamGridDB),
   per-game timeline, sources, devices, activity log, first-run wizard. Live over WebSocket.
 
@@ -59,7 +87,7 @@ case-insensitive Windows paths inside Wine/Proton prefixes.
 - **Reminders** and **new-game prompts**; **restore to my device** from the hub's web UI.
 - **End-to-end encrypted uploads** and **hub-to-hub replication** (an off-site copy).
 - **Windows registry saves** (inside Proton/Wine prefixes too), **one game per title** for
-  RetroArch, Dolphin, PPSSPP and RPCS3, RecompLauncher's catalog save templates.
+  RetroArch, Dolphin, PPSSPP, RPCS3, PCSX2 and DuckStation, RecompLauncher's catalog save templates.
 - **Artwork picker**, **per-game schedules**, **moving the backup folder** with its backups.
 
 ### New in 0.3
@@ -76,24 +104,27 @@ case-insensitive Windows paths inside Wine/Proton prefixes.
 - **Self-care**: DB migrations, integrity checks, daily DB snapshots, archive re-verification,
   low-disk guard, push notifications (ntfy / Discord / Gotify / webhook).
 
-## Quick start
+## Build from source
 
 ```sh
-# Desktop app (window + tray)
-cd app/src-tauri && cargo tauri build            # or: cargo tauri dev
+# Desktop app with the tray and notification panel
+npm ci --prefix ui
+(cd app/src-tauri && cargo tauri dev)
 
-# Headless / server
-cd ui && npm ci && npm run build && cd ..
+# Build a desktop installer
+(cd app/src-tauri && cargo tauri build)
+
+# Headless server
+npm run build --prefix ui
 cargo build --release -p bonfire
-./target/release/bonfire                          # http://127.0.0.1:21465
+./target/release/bonfire serve                    # http://127.0.0.1:21465
 
 # Hub on a NAS
 docker compose up -d                              # setup code is printed in the log
-
-# Native companion (tray, notifications, conflicts) — hosts the engine if nothing else runs
-cargo build --release -p bonfire-desk && ./target/release/bonfire-desk --panel
-# autostart on Linux: packaging/linux/bonfire-desk.desktop or bonfire-desk.service
 ```
+
+See [Desktop, portable saves and services](docs/DESKTOP.md) for setup, migration from the
+previous tray app, pairing examples and the Linux and Windows service options.
 
 ### CLI
 
@@ -137,9 +168,9 @@ crates/bonfire-core     engine: scanners, Ludusavi resolver, archives, backup/re
 crates/bonfire-server   axum API, WebSocket, auth, hub endpoints, embedded UI
 crates/bonfire          the `bonfire` binary (CLI + server)
 crates/ported/*         gated Rust ports of the old Python core (see below)
-app/src-tauri           desktop app with system tray
-crates/bonfire-desk     native companion (iced): tray, notifications, conflicts, reminders
-packaging/linux         autostart (.desktop) and systemd user service for the companion
+app/src-tauri           desktop host, tray, notifications and dashboard windows
+packaging/linux         desktop entry and systemd user service
+packaging/windows       Windows service installer
 ui/                     SvelteKit + Tailwind UI
 reference/              the old Python modules + rust-anything port crates (proof of the port)
 docs/                   architecture and roadmap

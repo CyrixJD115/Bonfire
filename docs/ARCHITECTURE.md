@@ -13,15 +13,16 @@
                              │                        │
       bonfire-server (axum: /api/v1, /api/v1/ws, hub + peer endpoints, embedded UI)
            ▲                    ▲                     ▲                     ▲
-     bonfire CLI           Tauri window       bonfire-desk (iced)      Docker / NAS
-   (`bonfire serve`)     (dashboard + tray)   (tray, notifications,    (`serve --hub`)
-                                               conflicts, reminders)
+     bonfire CLI         Tauri desktop         Web browser            Docker / NAS
+   (`bonfire serve`)   (Svelte UI + tray)      (Svelte UI)           (`serve --hub`)
 ```
 
-**One engine per install** (ADR-018): the first of these to start holds `bonfire.lock` and
-publishes its URL in `runtime.json`; the others act as its clients. The companion is a pure
-client of the HTTP API and WebSocket — it hosts the engine in-process only when nothing else
-does, and takes over when its host exits.
+The first engine host holds `bonfire.lock` and publishes its address in `runtime.json`.
+Tauri connects to a running service or starts the engine itself. In `--client` mode the
+service retains responsibility for restarts. Each window and the native tray subscribe
+to the same event stream. The dashboard and compact notification panel use the same
+SvelteKit build. Neither window needs Tauri IPC permissions. The server persists a
+read position per account and broadcasts updates only to that account.
 
 Every install runs the same engine. The **hub** role is a flag: it accepts uploads from paired
 devices and stores them as backups owned by those devices, in the same tables as local ones.
@@ -34,7 +35,7 @@ devices and stores them as backups owned by those devices, in the same tables as
   `save_locations` (origin: manifest / launcher / steam_cloud / user; per-location enable),
   `backups` (generation per game+device, content hash, file hash, change fingerprint, trigger,
   pinned, note, hub id), `events`, `tokens`, `users`, `sessions`, `pairing_codes`, `art`.
-- Backups: `<backups dir>/<game key slug>/<timestamp>.bfr`; hub uploads under
+- Backups: `<backups dir>/<game key slug>/<timestamp>-<uuid>.bfr`; hub uploads under
   `<data dir>/hub/<device>/…`.
 
 ## BFR2 archives
@@ -42,8 +43,12 @@ devices and stores them as backups owned by those devices, in the same tables as
 16-byte header (`BFR2`, version, codec code, metadata length) + metadata JSON + compressed tar.
 A backup with several save roots (e.g. a Proton prefix folder and the Steam Cloud mirror) is
 staged as `0/`, `1/`, … and the metadata's `source.roots` maps each back to its original path,
-so a restore knows where every file goes — on this device, or remapped onto another device's
-locations for the same game.
+and `source.pairs` records optional portable names. The sync hash includes named slots
+and relative file paths. A restore resolves these names against enabled local locations.
+The preview uses the same planner. Older foreign archives require an unambiguous match
+or an explicit export folder. A safety copy must cover every existing file about to
+be replaced. Restoration verifies the archive and stages selected files before writing.
+Each file replacement is atomic. A multi-file restore can still be interrupted between files.
 
 ## Users
 

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { api, artUrl, type ArchiveInfo, type Backup, type Changes, type Diff, type Game, type GameInfo, type SaveLocation } from '#lib/api.ts';
-	import { attempt, live, toasts } from '#lib/live.svelte.ts';
+	import { api, type ArchiveInfo, type Backup, type Changes, type Diff, type Game, type GameInfo, type SaveLocation } from '#lib/api.ts';
+	import { backUp, attempt, live, toasts } from '#lib/live.svelte.ts';
 	import { ago, bytes, duration, launcherLabel, originLabel, triggerLabel, when } from '#lib/format.ts';
 	import { fly, slide } from 'svelte/transition';
 	import DiffView from '#lib/components/DiffView.svelte';
@@ -72,6 +72,24 @@
 	let missing = $state(false);
 	let hub = $state<HubBackup[] | null>(null);
 	let picker = $state(false);
+	let addOpen = $state(false);
+	let locationPath = $state('');
+	const fileLabel = (n: number) => n === 1 ? "file" : "files";
+	let pairLocation = $state<SaveLocation | null>(null);
+	let pairing = $state('');
+	let pairOpen = $state(false);
+
+	async function addLocation() {
+		const locations = await attempt(() => api.post<SaveLocation[]>('/games/' + id + '/locations', { path: locationPath }), 'Location added');
+		if (d && locations) { d.locations = locations; addOpen = false; locationPath = ''; }
+	}
+
+	async function savePair() {
+		if (!pairLocation || !d) return;
+		const url = '/games/' + id + '/locations/' + pairLocation.id;
+		const locations = await attempt(() => api.patch<SaveLocation[]>(url, { pair_key: pairing }), 'Pairing saved. Make a new backup to include it.');
+		if (locations && d) { d.locations = locations; pairOpen = false; }
+	}
 	let restoreOpen = $state(false);
 	let restoreTarget = $state<Backup | null>(null);
 	let restoreInfo = $state<{ archive: ArchiveInfo; roots: Root[] } | null>(null);
@@ -154,10 +172,29 @@
 
 	const patch = (body: Record<string, unknown>) => attempt(async () => (d!.game = await api.patch<Game>(`/games/${id}`, body)));
 
-	async function backupNow(force = false) {
-		const r = await attempt(() => api.post<{ status: string; message: string }>(`/games/${id}/backup`, { force }));
-		if (r) toasts.push(r.status === 'created' ? 'Backup created' : r.message, r.status === 'created' ? 'success' : 'info');
-	}
+	const backupNow = (force = false) => backUp(id, force);
+
+	let plan = $state<{ original: string; destination: string; pair_key: string | null }[]>([]);
+	let planError = $state('');
+	$effect(() => {
+		plan = [];
+		planError = '';
+		if (!restoreOpen || !restoreTarget || !restoreInfo) return;
+		const target = restoreMode === 'folder' ? restoreFolder.trim() : null;
+		if (target === '') return;
+		const url = '/backups/' + restoreTarget.id + '/restore-plan';
+		const files = restoreFiles.length ? [...restoreFiles] : null;
+		let active = true;
+		const timer = setTimeout(async () => {
+			try {
+				const paths = await api.post<typeof plan>(url, { target, files });
+				if (active) plan = paths;
+			} catch (e) {
+				if (active) planError = e instanceof Error ? e.message : String(e);
+			}
+		}, 160);
+		return () => { active = false; clearTimeout(timer); };
+	});
 
 	async function openRestore(b: Backup) {
 		restoreTarget = b;
@@ -167,7 +204,11 @@
 		restoreFiles = [];
 		restoreInfo = null;
 		restoreOpen = true;
-		restoreInfo = await api.get(`/backups/${b.id}`);
+		const result = await attempt(() => api.get('/backups/' + b.id));
+		if (restoreTarget?.id === b.id) {
+			if (result) restoreInfo = result;
+			else restoreOpen = false;
+		}
 	}
 
 	async function doRestore() {
@@ -211,18 +252,21 @@
 	<LoaderCircle class="mx-auto mt-24 animate-spin text-ash-500" />
 {:else}
 	<div class="relative">
-		<div class="absolute inset-x-0 top-0 h-72 overflow-hidden">
+		<div class="absolute inset-x-0 top-0 h-[23rem] overflow-hidden bg-ash-900">
 			{#if d.art.includes('hero')}
-				<img src={artUrl(id, 'hero')} alt="" class="size-full object-cover opacity-40" />
+				<GameArt {id} title={g.title} has kind="hero" class="size-full" />
 			{/if}
-			<div class="absolute inset-0 bg-gradient-to-b from-ash-950/30 via-ash-950/70 to-ash-950"></div>
+			<div class="absolute inset-0 bg-gradient-to-t from-ash-950 via-ash-950/65 to-ash-950/10"></div>
 		</div>
 
 		<div class="relative mx-auto max-w-6xl space-y-6 p-6">
-			<a href="/library" class="inline-flex items-center gap-1.5 text-sm text-ash-400 hover:text-ash-200"><ArrowLeft size={15} /> Library</a>
+			<a href="/library" class="inline-flex items-center gap-1.5 rounded-md bg-ash-950/75 px-3 py-2 text-sm text-ash-100 hover:bg-ash-900"><ArrowLeft size={15} /> Library</a>
 
+			{#if d.art.includes('logo')}
+				<GameArt {id} title={g.title} has kind="logo" class="h-24 w-80 max-w-full object-left drop-shadow-[0_2px_8px_black]" />
+			{/if}
 			<section class="flex flex-wrap items-end gap-6">
-				<GameArt id={id} title={g.title} has={d.art.includes('grid')} class="h-56 w-40 shrink-0 rounded-xl border border-ash-700 shadow-2xl" />
+				<GameArt id={id} title={g.title} has={d.art.includes('grid')} class="h-60 w-40 shrink-0 rounded-xl border border-ash-700 shadow-2xl" />
 				<div class="min-w-72 flex-1 space-y-3">
 					<div class="flex flex-wrap items-center gap-2">
 						<StatusBadge status={g.status} />
@@ -240,12 +284,18 @@
 							<button type="button" class="btn-ghost" onclick={() => (renaming = false)}>Cancel</button>
 						</form>
 					{:else}
-						<h1 class="cursor-text text-3xl font-bold tracking-tight" ondblclick={() => { newTitle = g.title; renaming = true; }} title="Double-click to rename">{g.title}</h1>
+						<h1 class="flex cursor-text items-center gap-3 text-3xl font-bold tracking-tight" ondblclick={() => { newTitle = g.title; renaming = true; }} title="Double-click to rename">
+							{#if d.art.includes('icon')}<GameArt {id} title={g.title} has kind="icon" class="size-9 rounded-md" />{/if}
+							{g.title}
+						</h1>
 					{/if}
 					<p class="text-sm text-ash-400">
-						{#if info?.steam?.developer}<span class="text-ash-300">{info.steam.developer}</span> ·{' '}{/if}{bytes(g.save_bytes)} in {g.save_files} files{#if g.saves_modified_at}{' '}· saved {ago(g.saves_modified_at)}{/if}
+						{#if info?.steam?.developer}<span class="text-ash-300">{info.steam.developer}</span> ·{' '}{/if}{bytes(g.save_bytes)} in {g.save_files} {fileLabel(g.save_files)}{#if g.saves_modified_at}{' '}· saved {ago(g.saves_modified_at)}{/if}
 						· {g.backup_count} backups ({bytes(g.backups_bytes)}){#if g.manifest_name}{' '}· Ludusavi: {g.manifest_name}{/if}
 					</p>
+					{#if !g.save_files && g.key.startsWith("emu:pcsx2")}
+						<p class="rounded-lg border border-amber-500/30 bg-amber-900/20 p-3 text-sm text-amber-200">No memory cards or save states found. Save in PCSX2 and scan again, or add the folder shown in PCSX2 settings below.</p>
+					{/if}
 					<div class="flex flex-wrap gap-2">
 						<button class="btn-primary" disabled={busy || g.save_count === 0} onclick={() => backupNow(false)}>
 							{#if busy}<LoaderCircle size={15} class="animate-spin" />{:else}<ShieldCheck size={15} />{/if} Back up now
@@ -259,7 +309,7 @@
 						<button class="btn-ghost" onclick={() => patch({ favorite: !g.favorite })} title="Favorite">
 							<Star size={15} class={g.favorite ? 'fill-amber-400 text-amber-400' : ''} />
 						</button>
-						<button class="btn-ghost" onclick={() => (artOpen = true)} title="Choose artwork"><Image size={15} /></button>
+						<button class="btn-ghost" onclick={() => (artOpen = true)} title="Choose artwork"><Image size={15} /> Edit artwork</button>
 						<button class="btn-ghost" onclick={() => attempt(() => api.post(`/games/${id}/art/refresh`), 'Artwork refreshed')} title="Refresh artwork"><RefreshCw size={15} /></button>
 						<button class="btn-ghost" onclick={() => patch({ hidden: !g.hidden })} title={g.hidden ? 'Show in library' : 'Hide from library'}><EyeOff size={15} /></button>
 						{#if g.custom || !g.installed}
@@ -348,18 +398,23 @@
 				<div class="flex items-center justify-between border-b border-ash-800 px-5 py-3.5">
 					<div>
 						<h2 class="font-semibold">Save locations</h2>
-						<p class="text-xs text-ash-400">Everything in enabled locations goes into each backup.</p>
+						<p class="text-xs text-ash-400">Source key <code class="text-ash-200">{g.key}</code>. Pair matching paths on your other devices.</p>
 					</div>
-					<button class="btn-secondary btn-sm" onclick={() => (picker = true)}><FolderPlus size={14} /> Add folder</button>
+					{#if d.local}<button class="btn-secondary btn-sm shrink-0" onclick={() => (addOpen = true)}><FolderPlus size={14} /> Add path</button>{/if}
 				</div>
 				{#each d.locations as l (l.id)}
-					<div class="flex items-center gap-3 border-b border-ash-800/60 px-5 py-2.5 text-sm last:border-0 {l.exists ? '' : 'opacity-50'}">
+					<div class="flex flex-wrap items-center gap-3 border-b border-ash-800/60 px-5 py-2.5 text-sm last:border-0 {l.exists ? '' : 'opacity-50'}">
 						<div class="min-w-0 flex-1">
 							<p class="truncate font-mono text-xs" title={l.path}>{l.path}</p>
 							<p class="text-xs text-ash-500">
-								{l.exists ? `${bytes(l.bytes)} · ${l.files} files · modified ${ago(l.modified_at)}` : 'not present on this device'}
+								{l.exists ? `${bytes(l.bytes)} · ${l.files} ${fileLabel(l.files)} · modified ${ago(l.modified_at)}` : 'not present on this device'}
 							</p>
 						</div>
+						{#if d.local}
+							<button class="btn-secondary btn-sm max-w-36" title="Pair this path" onclick={() => { pairLocation = l; pairing = l.pair_key; pairOpen = true; }}>
+								<span class="truncate">{l.pair_key || 'Pair path'}</span>
+							</button>
+						{/if}
 						<span class="chip border-ash-700 bg-ash-850 text-ash-400">{originLabel[l.origin] ?? l.origin}</span>
 						{#each l.tags as t (t)}<span class="chip border-ash-800 text-ash-500">{t}</span>{/each}
 						<Toggle checked={l.enabled} onchange={(v) => attempt(async () => { d!.locations = await api.patch(`/games/${id}/locations/${l.id}`, { enabled: v }); })} />
@@ -417,7 +472,7 @@
 						<div class="min-w-48 flex-1">
 							<p class="font-medium" title={when(b.created_at)}>{ago(b.created_at)} <span class="text-xs font-normal text-ash-500">{when(b.created_at)}</span></p>
 							<p class="text-xs text-ash-400">
-								{triggerLabel[b.trigger] ?? b.trigger} · {b.file_count} files · {bytes(b.size)}{#if b.original_size}{' '}of {bytes(b.original_size)}{/if}
+								{triggerLabel[b.trigger] ?? b.trigger} · {b.file_count} {fileLabel(b.file_count)} · {bytes(b.size)}{#if b.original_size}{' '}of {bytes(b.original_size)}{/if}
 								· {b.compression}{#if b.source !== 'local'}{' '}· from {b.device_name}{/if}
 							</p>
 							{#if b.note}<p class="mt-0.5 text-xs text-amber-200/80">“{b.note}”</p>{/if}
@@ -458,7 +513,7 @@
 					</div>
 					{#each hub as h (h.id)}
 						<div class="flex items-center gap-3 border-b border-ash-800/60 px-5 py-2.5 text-sm last:border-0">
-							<span class="flex-1">{h.device_name} · {ago(h.created_at)} · {h.file_count} files · {bytes(h.size)}</span>
+							<span class="flex-1">{h.device_name} · {ago(h.created_at)} · {h.file_count} {fileLabel(h.file_count)} · {bytes(h.size)}</span>
 							<button class="btn-secondary btn-sm" onclick={() => attempt(() => api.post(`/hub/fetch/${h.id}`), 'Fetched — restore it from the list above')}><Download size={13} /> Fetch</button>
 						</div>
 					{/each}
@@ -472,37 +527,67 @@
 		</div>
 	</div>
 
-	<ArtPicker bind:open={artOpen} gameId={id} title={g.title} />
+	<ArtPicker bind:open={artOpen} gameId={id} title={g.title} artwork={d.art} />
 	<RestoreToDevice bind:open={pushOpen} backup={pushBackup} />
 
-	<FolderPicker bind:open={picker} title="Add a save folder" onpick={(p) => attempt(async () => { d!.locations = await api.post(`/games/${id}/locations`, { path: p }); }, 'Location added')} />
+	<Modal bind:open={addOpen} title="Add a save location">
+		<label class="text-sm" for="save-path">Local file or folder</label>
+		<div class="mt-2 flex gap-2">
+			<input id="save-path" class="input min-w-0" placeholder="Absolute path or ~/Games/Saves" bind:value={locationPath} />
+			<button class="btn-secondary" onclick={() => (picker = true)}>Browse</button>
+		</div>
+		{#snippet footer()}
+			<button class="btn-secondary" onclick={() => (addOpen = false)}>Cancel</button>
+			<button class="btn-primary" disabled={!locationPath.trim()} onclick={addLocation}>Add path</button>
+		{/snippet}
+	</Modal>
+	<FolderPicker bind:open={picker} allowFiles title="Choose a save file or folder" onpick={(p) => (locationPath = p)} />
+
+	<Modal bind:open={pairOpen} title="Pair a save location">
+		<p class="mb-3 break-all font-mono text-xs text-ash-300">{pairLocation?.path}</p>
+		<label for="pair-key" class="text-sm">Pairing name</label>
+		<input class="input mt-1" id="pair-key" placeholder="profile" maxlength="64" bind:value={pairing} />
+		<p class="mt-3 text-sm text-ash-300">Use this name on the matching path for <code>{g.key}</code> on your other device. Each name can appear once per game. New snapshots include the pairing.</p>
+		{#snippet footer()}
+			{#if pairLocation?.pair_key}<button class="btn-ghost" onclick={() => { pairing = ''; savePair(); }}>Unpair</button>{/if}
+			<button class="btn-primary" disabled={!pairing.trim()} onclick={savePair}>Save pairing</button>
+		{/snippet}
+	</Modal>
 
 	<Modal bind:open={restoreOpen} title="Restore backup #{restoreTarget?.generation ?? ''}" wide>
 		{#if restoreTarget}
-			<p class="mb-4 text-sm text-ash-300">From {when(restoreTarget.created_at)} · {restoreTarget.file_count} files · {restoreTarget.device_name}</p>
+			<p class="mb-4 text-sm text-ash-300">From {when(restoreTarget.created_at)} · {restoreTarget.file_count} {fileLabel(restoreTarget.file_count)} · {restoreTarget.device_name}</p>
 			<div class="mb-4 grid gap-2 md:grid-cols-2">
 				<button class="rounded-lg border p-3 text-left text-sm {restoreMode === 'original' ? 'border-ember-600 bg-ember-600/10' : 'border-ash-700'}" onclick={() => (restoreMode = 'original')}>
-					<p class="font-medium">Original locations</p>
+					<p class="font-medium">This device’s locations</p>
 					<p class="text-xs text-ash-400">Put the saves back where the game reads them.</p>
 				</button>
 				<button class="rounded-lg border p-3 text-left text-sm {restoreMode === 'folder' ? 'border-ember-600 bg-ember-600/10' : 'border-ash-700'}" onclick={() => (restoreMode = 'folder')}>
 					<p class="font-medium">Another folder</p>
-					<p class="text-xs text-ash-400">Extract a copy to inspect or move by hand.</p>
+					<p class="text-xs text-ash-400">Extract a copy without overwriting existing files.</p>
 				</button>
 			</div>
 			{#if restoreMode === 'original'}
-				{#if restoreInfo}
-					<p class="label">Goes to</p>
-					<ul class="mb-4 space-y-1">
-						{#each restoreInfo.roots as r (r.name)}<li class="truncate font-mono text-xs text-ash-300">{r.path}</li>{/each}
-					</ul>
-				{/if}
 				<Toggle bind:checked={restoreSafety} label="Back up the current saves first" hint="Recommended — you can undo the restore." />
 			{:else}
 				<div class="flex gap-2">
 					<input class="input font-mono text-xs" placeholder="/path/to/folder" bind:value={restoreFolder} />
 					<button class="btn-secondary" onclick={() => (restorePicker = true)}>Browse</button>
 				</div>
+			{/if}
+			{#if planError}
+				<p role="alert" class="mt-3 break-words text-sm text-amber-300">{planError}</p>
+			{:else if plan.length}
+				<h3 class="mt-4 text-sm font-medium">Restore destinations</h3>
+				<ul class="mt-2 space-y-2">
+					{#each plan as row}
+						<li class="rounded-lg bg-ash-950 p-3 text-xs">
+							{#if row.pair_key}<span class="text-ember-300">{row.pair_key}</span>{/if}
+							{#if row.original !== row.destination}<p class="break-all text-ash-400">From {row.original}</p>{/if}
+							<p class="break-all font-mono text-ash-100">{row.destination}</p>
+						</li>
+					{/each}
+				</ul>
 			{/if}
 			{#if restoreInfo}
 				<details class="mt-4">
@@ -521,7 +606,7 @@
 		{/if}
 		{#snippet footer()}
 			<button class="btn-ghost" onclick={() => (restoreOpen = false)}>Cancel</button>
-			<button class="btn-primary" disabled={restoring || (restoreMode === 'folder' && !restoreFolder)} onclick={doRestore}>
+			<button class="btn-primary" disabled={restoring || !plan.length} onclick={doRestore}>
 				{#if restoring}<LoaderCircle size={15} class="animate-spin" />{:else}<RotateCcw size={15} />{/if} Restore
 			</button>
 		{/snippet}
@@ -546,7 +631,7 @@
 			<LoaderCircle class="mx-auto animate-spin text-ash-500" />
 		{:else}
 			<p class="mb-3 text-xs text-ash-400">
-				{contents.archive.file_count} files · {bytes(contents.archive.original_size)} uncompressed → {bytes(contents.archive.compressed_size)} ({contents.archive.algorithm} level {contents.archive.level})
+				{contents.archive.file_count} {fileLabel(contents.archive.file_count)} · {bytes(contents.archive.original_size)} uncompressed → {bytes(contents.archive.compressed_size)} ({contents.archive.algorithm} level {contents.archive.level})
 			</p>
 			<div class="mb-3 space-y-1">
 				{#each contents.roots as r (r.name)}

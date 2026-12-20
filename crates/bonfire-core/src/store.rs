@@ -11,7 +11,7 @@ use crate::model::{Backup, Detected, Device, Event, Game, SaveLocation};
 use crate::util::now_iso;
 use crate::{Error, Result};
 
-const SCHEMA_VERSION: i64 = 3;
+const SCHEMA_VERSION: i64 = 4;
 
 const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -270,7 +270,17 @@ CREATE TABLE peers (
 "#;
 
 /// Ordered migrations: `(version, SQL)`, applied once each inside a transaction.
-const MIGRATIONS: [(i64, &str); 2] = [(2, MIGRATION_V2), (3, MIGRATION_V3)];
+const MIGRATIONS: [(i64, &str); 3] = [
+    (2, MIGRATION_V2),
+    (3, MIGRATION_V3),
+    (
+        4,
+        r#"
+ALTER TABLE save_locations ADD COLUMN pair_key TEXT NOT NULL DEFAULT '';
+CREATE UNIQUE INDEX idx_location_pair ON save_locations(game_id, pair_key) WHERE pair_key != '';
+"#,
+    ),
+];
 
 /// `(token id, device id, user id, role)` of a token.
 pub type TokenOwner = (i64, Option<String>, i64, String);
@@ -333,12 +343,12 @@ SELECT g.id, g.key, COALESCE(g.title_override, g.title), g.launcher, g.store_id,
        (SELECT COALESCE(SUM(bytes), 0) FROM save_locations s WHERE s.game_id = g.id AND s.exists_now AND s.enabled),
        (SELECT COALESCE(SUM(files), 0) FROM save_locations s WHERE s.game_id = g.id AND s.exists_now AND s.enabled),
        (SELECT MAX(modified_at) FROM save_locations s WHERE s.game_id = g.id AND s.exists_now AND s.enabled),
-       (SELECT COUNT(*) FROM backups b WHERE b.game_id = g.id AND b.status != 'missing'),
-       (SELECT MAX(created_at) FROM backups b WHERE b.game_id = g.id AND b.status != 'missing'),
-       (SELECT id FROM backups b WHERE b.game_id = g.id AND b.status != 'missing' ORDER BY created_at DESC, id DESC LIMIT 1),
-       (SELECT COALESCE(SUM(size), 0) FROM backups b WHERE b.game_id = g.id AND b.status != 'missing'),
-       (SELECT fingerprint FROM backups b WHERE b.game_id = g.id AND b.status != 'missing' AND b.device_id = ?1 ORDER BY created_at DESC, id DESC LIMIT 1),
-       (SELECT COUNT(*) FROM art a WHERE a.game_id = g.id),
+       (SELECT COUNT(*) FROM backups b WHERE b.game_id = g.id AND b.status NOT IN ('missing','corrupt')),
+       (SELECT MAX(created_at) FROM backups b WHERE b.game_id = g.id AND b.status NOT IN ('missing','corrupt')),
+       (SELECT id FROM backups b WHERE b.game_id = g.id AND b.status NOT IN ('missing','corrupt') ORDER BY created_at DESC, id DESC LIMIT 1),
+       (SELECT COALESCE(SUM(size), 0) FROM backups b WHERE b.game_id = g.id AND b.status NOT IN ('missing','corrupt')),
+       (SELECT fingerprint FROM backups b WHERE b.game_id = g.id AND b.status NOT IN ('missing','corrupt') AND b.device_id = ?1 ORDER BY created_at DESC, id DESC LIMIT 1),
+       (SELECT GROUP_CONCAT(kind) FROM art a WHERE a.game_id = g.id),
        (SELECT GROUP_CONCAT(path, char(30)) FROM save_locations s WHERE s.game_id = g.id AND s.exists_now AND s.enabled),
        g.user_id,
        (SELECT COALESCE(SUM(seconds), 0) FROM play_sessions p WHERE p.game_id = g.id),
@@ -353,7 +363,7 @@ fn game_from_row(r: &Row<'_>) -> rusqlite::Result<(Game, Option<String>, Option<
     let backup_count: i64 = r.get(23)?;
     let saves_modified_at: Option<String> = r.get(22)?;
     let last_backup_at: Option<String> = r.get(24)?;
-    let status = if save_count == 0 {
+    let status = if save_count == 0 || r.get::<_, i64>(21)? == 0 {
         "no_saves"
     } else if backup_count == 0 {
         "unprotected"
@@ -394,7 +404,11 @@ fn game_from_row(r: &Row<'_>) -> rusqlite::Result<(Game, Option<String>, Option<
             last_backup_id: r.get(25)?,
             backups_bytes: r.get(26)?,
             status: status.into(),
-            has_art: r.get::<_, i64>(28)? > 0,
+            has_art: r.get::<_, Option<String>>(28)?.is_some(),
+            artwork: r
+                .get::<_, Option<String>>(28)?
+                .map(|v| v.split(',').map(str::to_owned).collect())
+                .unwrap_or_default(),
             user_id: r.get(30)?,
             played_seconds: r.get(31)?,
             last_played_at: r.get(32)?,
@@ -464,7 +478,17 @@ fn location_from_row(r: &Row<'_>) -> rusqlite::Result<SaveLocation> {
         bytes: r.get(8)?,
         modified_at: r.get(9)?,
         enabled: r.get(10)?,
+        pair_key: r.get(11)?,
     })
+}
+
+pub struct WatchGame {
+    pub key: String,
+    pub id: i64,
+    pub steam_app_id: Option<i64>,
+    pub install_dir: Option<String>,
+    pub schedule_minutes: Option<i64>,
+    pub installed: bool,
 }
 
 /// A new backup row.
@@ -673,7 +697,7 @@ impl Db {
             Some(id) => {
                 c.execute(
                     "UPDATE games SET title = ?2, launcher = ?3, store_id = ?4, steam_app_id = ?5, install_dir = ?6,
-                        wine_prefix = ?7, platform = ?8, manifest_name = ?9, installed = 1, last_seen = ?10
+                        wine_prefix = ?7, platform = ?8, manifest_name = ?9, installed = 1, last_seen = ?10, custom = (?3 = 'custom')
                      WHERE id = ?1",
                     params![
                         id,
@@ -688,6 +712,12 @@ impl Db {
                         now
                     ],
                 )?;
+                if d.launcher == Some(crate::Launcher::Emulator) {
+                    c.execute(
+                        "UPDATE games SET include_globs = ?2, exclude_globs = ?3 WHERE id = ?1",
+                        params![id, to_json(&d.include), to_json(&d.exclude)],
+                    )?;
+                }
                 Ok((id, false))
             }
             None => {
@@ -720,18 +750,25 @@ impl Db {
 
     /// Games a scan no longer saw are marked uninstalled (their backups stay).
     pub fn mark_unseen(&self, user_id: i64, seen_keys: &[String]) -> Result<()> {
+        self.mark_unseen_except(user_id, seen_keys, &[])
+    }
+
+    /// Incomplete launcher data cannot reliably signal an uninstall.
+    pub(crate) fn mark_unseen_except(&self, user_id: i64, seen_keys: &[String], failed: &[&str]) -> Result<()> {
+        let seen_keys: std::collections::HashSet<_> = seen_keys.iter().collect();
         let c = self.c();
-        let mut st = c.prepare("SELECT id, key FROM games WHERE user_id = ?1 AND custom = 0 AND installed = 1")?;
-        let rows: Vec<(i64, String)> =
-            st.query_map([user_id], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
+        let mut st =
+            c.prepare("SELECT id, key, launcher FROM games WHERE user_id = ?1 AND custom = 0 AND installed = 1")?;
+        let rows: Vec<(i64, String, String)> =
+            st.query_map([user_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<rusqlite::Result<_>>()?;
         drop(st);
-        for (id, key) in rows {
-            if !seen_keys.contains(&key) {
+        for (id, key, launcher) in rows {
+            if !seen_keys.contains(&key) && !failed.contains(&launcher.as_str()) {
                 // Nothing worth keeping (no backups, no user paths, not a favorite): forget it.
                 let removed = c.execute(
                     "DELETE FROM games WHERE id = ?1 AND favorite = 0
                        AND NOT EXISTS (SELECT 1 FROM backups WHERE game_id = ?1)
-                       AND NOT EXISTS (SELECT 1 FROM save_locations WHERE game_id = ?1 AND origin = 'user')",
+                       AND NOT EXISTS (SELECT 1 FROM save_locations WHERE game_id = ?1 AND (origin = 'user' OR pair_key != ''))",
                     [id],
                 )?;
                 if removed == 0 {
@@ -769,13 +806,10 @@ impl Db {
         let mut st = c.prepare(&format!(
             "{GAME_SELECT} WHERE g.user_id = ?2 ORDER BY COALESCE(g.title_override, g.title) COLLATE NOCASE"
         ))?;
-        let rows = st.query_map(params![device_id, user_id], game_from_row)?;
-        let mut out = Vec::new();
-        for row in rows {
-            let (g, fp, paths) = row?;
-            out.push(refine_status(g, fp, paths));
-        }
-        Ok(out)
+        let rows = st.query_map(params![device_id, user_id], game_from_row)?.collect::<rusqlite::Result<Vec<_>>>()?;
+        drop(st);
+        drop(c);
+        Ok(rows.into_iter().map(|(g, fp, paths)| refine_status(g, fp, paths)).collect())
     }
 
     pub fn game(&self, id: i64, device_id: &str) -> Result<Game> {
@@ -784,6 +818,7 @@ impl Db {
             .query_row(&format!("{GAME_SELECT} WHERE g.id = ?2"), params![device_id, id], game_from_row)
             .optional()?
             .ok_or_else(|| Error::not_found(format!("game {id}")))?;
+        drop(c);
         Ok(refine_status(row.0, row.1, row.2))
     }
 
@@ -833,13 +868,40 @@ impl Db {
 
     // ---- save locations --------------------------------------------------
 
+    pub fn custom_game_ids(&self, owner: i64) -> Result<Vec<i64>> {
+        let c = self.c();
+        let mut st = c.prepare("SELECT id FROM games WHERE user_id = ?1 AND custom")?;
+        let rows = st.query_map([owner], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    fn location_filters(&self, game_id: i64) -> Result<(String, Vec<String>, Vec<String>)> {
+        Ok(self.c().query_row("SELECT key,include_globs,exclude_globs FROM games WHERE id=?1", [game_id], |r| {
+            Ok((r.get(0)?, json_list(&r.get::<_, String>(1)?), json_list(&r.get::<_, String>(2)?)))
+        })?)
+    }
+
     /// Replace the scanned (non-user) locations of a game with what was found now.
     pub fn set_scanned_locations(&self, game_id: i64, found: &[crate::model::SaveCandidate]) -> Result<()> {
-        let c = self.c();
+        let (_, include, exclude) = self.location_filters(game_id)?;
+        let stats = found.iter().map(|s| crate::util::filtered_stats(&s.path, &include, &exclude)).collect::<Vec<_>>();
+        self.store_scan(game_id, found, &stats)
+    }
+
+    pub(crate) fn store_scan(
+        &self,
+        game_id: i64,
+        found: &[crate::model::SaveCandidate],
+        stats: &[crate::util::DirStats],
+    ) -> Result<()> {
+        let mut db = self.c();
+        let c = db.transaction()?;
         let now = now_iso();
-        c.execute("UPDATE save_locations SET exists_now = 0 WHERE game_id = ?1 AND origin != 'user'", [game_id])?;
-        for cand in found {
-            let stats = crate::util::dir_stats(&cand.path);
+        c.execute(
+            "UPDATE save_locations SET exists_now = 0, last_scanned = '' WHERE game_id = ?1 AND origin != 'user'",
+            [game_id],
+        )?;
+        for (cand, stats) in found.iter().zip(stats) {
             let exists = cand.path.exists();
             c.execute(
                 "INSERT INTO save_locations(game_id, path, origin, tags, exists_now, is_dir, files, bytes, modified_at, last_scanned)
@@ -861,24 +923,31 @@ impl Db {
                 ],
             )?;
         }
+        c.commit()?;
         Ok(())
     }
 
     /// Re-measure every location of a game (after a backup or restore).
     pub fn refresh_locations(&self, game_id: i64) -> Result<()> {
+        let (key, include, exclude) = self.location_filters(game_id)?;
         let locs = self.locations(game_id)?;
-        let c = self.c();
         for l in locs {
             let p = std::path::Path::new(&l.path);
-            let stats = crate::util::dir_stats(p);
-            c.execute(
-                "UPDATE save_locations SET exists_now = ?2, files = ?3, bytes = ?4, modified_at = ?5 WHERE id = ?1",
+            let stats = if let Some(title) = key.strip_prefix("emu:retroarch:") {
+                crate::scan::emusplit::retroarch_stats(p).remove(title).unwrap_or_default()
+            } else {
+                crate::util::filtered_stats(p, &include, &exclude)
+            };
+            self.c().execute(
+                "UPDATE save_locations SET exists_now = ?2, files = ?3, bytes = ?4, modified_at = ?5,
+                 is_dir = CASE WHEN ?2 THEN ?6 ELSE is_dir END WHERE id = ?1 AND (origin = 'user' OR last_scanned != '')",
                 params![
                     l.id,
                     p.exists(),
                     stats.files as i64,
                     stats.bytes as i64,
-                    stats.newest.map(crate::util::iso_from_system)
+                    stats.newest.map(crate::util::iso_from_system),
+                    p.is_dir()
                 ],
             )?;
         }
@@ -888,20 +957,42 @@ impl Db {
     pub fn locations(&self, game_id: i64) -> Result<Vec<SaveLocation>> {
         let c = self.c();
         let mut st = c.prepare(
-            "SELECT id, game_id, path, origin, tags, exists_now, is_dir, files, bytes, modified_at, enabled
+            "SELECT id, game_id, path, origin, tags, exists_now, is_dir, files, bytes, modified_at, enabled, pair_key
              FROM save_locations WHERE game_id = ?1 ORDER BY exists_now DESC, origin, path",
         )?;
         let rows = st.query_map([game_id], location_from_row)?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    pub fn all_existing_locations(&self) -> Result<Vec<(i64, String)>> {
+    /// Background timers need only tracked games, never a recursive file fingerprint.
+    pub fn watched_games(&self, owner: i64) -> Result<Vec<WatchGame>> {
         let c = self.c();
         let mut st = c.prepare(
-            "SELECT s.game_id, s.path FROM save_locations s JOIN games g ON g.id = s.game_id
-             WHERE s.exists_now AND s.enabled AND g.tracked AND g.user_id = (SELECT MIN(id) FROM users WHERE role = 'admin')",
+            "SELECT id, steam_app_id, CASE WHEN key NOT LIKE 'emu:%:%' THEN install_dir END,
+                    schedule_minutes, installed, key FROM games g
+             WHERE user_id = ?1 AND tracked AND NOT hidden
+               AND EXISTS(SELECT 1 FROM save_locations WHERE game_id = g.id AND enabled AND (exists_now OR origin = 'user'))"
         )?;
-        let rows = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        let rows = st.query_map([owner], |r| {
+            Ok(WatchGame {
+                id: r.get(0)?,
+                steam_app_id: r.get(1)?,
+                install_dir: r.get(2)?,
+                schedule_minutes: r.get(3)?,
+                installed: r.get(4)?,
+                key: r.get(5)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub(crate) fn watch_locations(&self) -> Result<Vec<(i64, String, String)>> {
+        let c = self.c();
+        let mut st = c.prepare(
+            "SELECT s.game_id, s.path, g.key FROM save_locations s JOIN games g ON g.id = s.game_id
+             WHERE (s.exists_now OR s.origin = 'user') AND s.enabled AND g.tracked AND NOT g.hidden AND g.user_id = (SELECT MIN(id) FROM users WHERE role = 'admin')",
+        )?;
+        let rows = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
@@ -923,6 +1014,38 @@ impl Db {
                 now_iso()
             ],
         )?;
+        Ok(())
+    }
+
+    /// A portable name identifies the same slot on different machines. Blank clears it.
+    pub fn set_location_pair(&self, game_id: i64, location_id: i64, key: &str) -> Result<()> {
+        let key = crate::pairing::key(key)?;
+        let mut c = self.c();
+        let tx = c.transaction()?;
+        let old: String = tx
+            .query_row(
+                "SELECT pair_key FROM save_locations WHERE game_id = ?1 AND id = ?2",
+                params![game_id, location_id],
+                |r| r.get(0),
+            )
+            .optional()?
+            .ok_or_else(|| Error::not_found(format!("save location {location_id}")))?;
+        if old == key {
+            return Ok(());
+        }
+        if !key.is_empty()
+            && tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM save_locations WHERE game_id = ?1 AND pair_key = ?2)",
+                params![game_id, key],
+                |r| r.get::<_, bool>(0),
+            )?
+        {
+            return Err(Error::Conflict(format!("Another location already uses “{key}” for this game")));
+        }
+        tx.execute("UPDATE save_locations SET pair_key = ?2 WHERE id = ?1", params![location_id, key])?;
+        // The next snapshot must carry the new map even when the saves are byte-identical.
+        tx.execute("UPDATE backups SET fingerprint = '' WHERE game_id = ?1 AND source = 'local'", [game_id])?;
+        tx.commit()?;
         Ok(())
     }
 
@@ -1013,7 +1136,7 @@ impl Db {
             .c()
             .query_row(
                 &format!(
-                    "{BACKUP_SELECT} WHERE b.game_id = ?1 AND b.device_id = ?2 AND b.status != 'missing'
+                    "{BACKUP_SELECT} WHERE b.game_id = ?1 AND b.device_id = ?2 AND b.status NOT IN ('missing','corrupt')
                      ORDER BY b.created_at DESC, b.id DESC LIMIT 1"
                 ),
                 params![game_id, device_id],
@@ -1151,6 +1274,27 @@ impl Db {
         })
     }
 
+    /// Advance the read cursor monotonically, and only to an event visible to this account.
+    pub fn read_notifications(&self, user: i64, admin: bool, through: i64) -> Result<i64> {
+        let c = self.c();
+        c.query_row(
+            "INSERT INTO meta(key,value)
+             SELECT ?1, CAST(id AS TEXT) FROM events WHERE id=?2 AND (user_id=?3 OR (?4 AND user_id IS NULL))
+             ON CONFLICT(key) DO UPDATE SET value=CAST(MAX(CAST(meta.value AS INTEGER),?2) AS TEXT)
+             RETURNING CAST(value AS INTEGER)",
+            params![format!("notifications_read:{user}"), through, user, admin],
+            |r| r.get(0),
+        )
+        .optional()?
+        .ok_or_else(|| Error::not_found("notification"))
+    }
+
+    /// Apply the notification filter before paging so unrelated activity cannot
+    /// displace a warning from the inbox.
+    pub fn notifications(&self, user: i64, admin: bool) -> Result<Vec<Event>> {
+        self.event_rows(user, admin, None, 100, None, true)
+    }
+
     /// A user's events (plus system-wide ones for admins), newest first.
     pub fn events(
         &self,
@@ -1160,14 +1304,28 @@ impl Db {
         limit: i64,
         before: Option<i64>,
     ) -> Result<Vec<Event>> {
+        self.event_rows(user_id, admin, game_id, limit, before, false)
+    }
+
+    fn event_rows(
+        &self,
+        user_id: i64,
+        admin: bool,
+        game_id: Option<i64>,
+        limit: i64,
+        before: Option<i64>,
+        notifications_only: bool,
+    ) -> Result<Vec<Event>> {
         let c = self.c();
         let mut st = c.prepare(
             "SELECT id, ts, level, kind, game_id, message, data, user_id FROM events
              WHERE (user_id = ?4 OR (?5 AND user_id IS NULL))
                AND (?1 IS NULL OR game_id = ?1) AND (?2 IS NULL OR id < ?2)
+               AND (NOT ?6 OR level IN ('error','warning')
+                    OR kind IN ('backup','restore','scan','sync','verify','hub','play','watch'))
              ORDER BY id DESC LIMIT ?3",
         )?;
-        let rows = st.query_map(params![game_id, before, limit, user_id, admin], |r| {
+        let rows = st.query_map(params![game_id, before, limit, user_id, admin, notifications_only], |r| {
             Ok(Event {
                 id: r.get(0)?,
                 ts: r.get(1)?,
@@ -1597,7 +1755,9 @@ impl Db {
     pub fn set_art(&self, game_id: i64, kind: &str, path: &str, source_url: &str) -> Result<()> {
         self.c().execute(
             "INSERT INTO art(game_id, kind, path, source_url, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
-             ON CONFLICT(game_id, kind) DO UPDATE SET path = excluded.path, source_url = excluded.source_url, updated_at = excluded.updated_at",
+             ON CONFLICT(game_id, kind) DO UPDATE SET path = excluded.path, source_url = excluded.source_url, updated_at = excluded.updated_at
+             WHERE excluded.source_url LIKE 'picked:%' OR excluded.source_url = 'upload'
+             OR (art.source_url NOT LIKE 'picked:%' AND art.source_url <> 'upload')",
             params![game_id, kind, path, source_url, now_iso()],
         )?;
         Ok(())
@@ -1615,6 +1775,15 @@ impl Db {
         let mut st = c.prepare("SELECT kind FROM art WHERE game_id = ?1")?;
         let rows = st.query_map([game_id], |r| r.get(0))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn picked_art(&self, game_id: i64, kind: &str) -> Result<bool> {
+        Ok(self.c().query_row(
+            "SELECT EXISTS(SELECT 1 FROM art WHERE game_id=?1 AND kind=?2
+            AND (source_url='upload' OR source_url LIKE 'picked:%'))",
+            params![game_id, kind],
+            |r| r.get(0),
+        )?)
     }
 
     pub fn clear_art(&self, game_id: i64) -> Result<()> {

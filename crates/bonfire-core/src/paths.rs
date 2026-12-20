@@ -16,6 +16,9 @@ pub struct Paths {
 impl Paths {
     /// Resolve from the environment and OS defaults.
     pub fn resolve() -> Self {
+        if let Some(root) = std::env::var_os("BONFIRE_HOME").filter(|v| !v.is_empty()) {
+            return Self::rooted(Path::new(&root));
+        }
         let dirs = directories::ProjectDirs::from("", "", "bonfire");
         let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
         let config_dir = env("BONFIRE_CONFIG_DIR")

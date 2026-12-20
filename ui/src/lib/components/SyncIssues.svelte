@@ -62,7 +62,7 @@
 			</div>
 			{#if busy === i.game_id}<LoaderCircle size={16} class="animate-spin text-ash-400" />{/if}
 		</div>
-		<div class="grid gap-3 px-5 py-3 text-sm md:grid-cols-2">
+		<div class="grid gap-3 px-5 py-3 text-sm min-[440px]:grid-cols-2">
 			<div class="rounded-lg border border-ash-800 bg-ash-950/40 px-3 py-2">
 				<p class="text-xs text-ash-500">This device</p>
 				<p>{i.local ? ago(i.local.created_at) : 'no backup yet'}{i.local_changed ? ' · changed since' : ''}</p>
@@ -78,7 +78,7 @@
 			{#if i.running || live.status.running_games.includes(i.game_id)}
 				<p class="text-sm text-amber-300">Quit the game to settle this.</p>
 			{:else if conflict}
-				<button class="btn-secondary btn-sm" disabled={busy !== null} onclick={() => resolve(i, 'keep_local')}><ShieldCheck size={13} /> Keep this device's</button>
+				<button class="btn-secondary btn-sm" disabled={busy !== null} onclick={() => resolve(i, 'keep_local')}><ShieldCheck size={13} /> Keep mine</button>
 				<button class="btn-secondary btn-sm" disabled={busy !== null} onclick={() => resolve(i, 'use_remote')}><ArrowDownToLine size={13} /> Use {from}'s</button>
 				<button class="btn-primary btn-sm" disabled={busy !== null} onclick={() => resolve(i, 'keep_both')}><Copy size={13} /> Keep both</button>
 			{:else}

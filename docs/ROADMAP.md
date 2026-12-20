@@ -56,13 +56,8 @@
 
 Everything the previous "Next" list held, plus:
 
-- **Native desktop companion** (`bonfire-desk`, iced; ADR-018): lives in the system tray
-  (StatusNotifierItem on Linux — works on Wayland bars —, native tray on Windows/macOS) with the
-  summary and the everyday actions (back up all, checkpoint the running game, pause, scan,
-  open the dashboard in the Bonfire window or the browser). Small native windows for the quick
-  panel, conflicts / newer saves on other devices, and new games. Desktop notifications with
-  buttons (Linux) for conflicts, reminders, new games, failures and game starts. Hosts the
-  engine when nothing else does and takes over when its host exits; one engine per install.
+- **Desktop controls** in the tray and a notification center for conflicts, reminders,
+  newly detected games and recent activity.
 - **Conflicts between devices** (ADR-021): newer saves elsewhere and real conflicts are told
   apart by save history (`sync_hash`, parents, ancestors), never by timestamps alone; use
   theirs / keep mine / keep both; optional automatic pull of newer saves.
@@ -70,7 +65,7 @@ Everything the previous "Next" list held, plus:
   a pinned backup with a note, even when nothing changed.
 - **Reminders**: saves changed and not backed up for hours, games never backed up, played
   without a backup for weeks — snoozable per game; on the overview and as notifications.
-- **New-game prompts**: games a scan found are offered for tracking (overview, companion).
+- **New-game prompts**: games a scan found are offered for tracking (overview and Notifications).
 - **Restore to my device** (ADR-024): from the hub's web UI to any of your devices.
 - **Artwork picker**: Steam and SteamGridDB candidates, search for the right game, or upload.
 - **Hub ↔ hub replication** (ADR-022) and **end-to-end encrypted uploads** (ADR-019).
@@ -82,19 +77,25 @@ Everything the previous "Next" list held, plus:
   (which would write its in-memory registry back over it), or skips the keys with a clear warning.
 - **RecompLauncher catalog save templates** (`cache/pc-catalog.json` `apps[].saves`, published
   by recomplauncher.com).
-- **One engine per install** (ADR-018): the Tauri window, `bonfire serve` and the companion
-  never run two engines on one database.
-- **CI**: web UI, tests and lints on Linux, Windows and macOS, the Tauri window, the
-  companion, and the Docker image with a smoke test.
+- **One engine per install** shared by the Tauri desktop and `bonfire serve`.
+- **CI** builds the web UI, tests Rust and builds the desktop on Linux, Windows and macOS.
+  Linux also exercises the tray on D-Bus and starts a Docker image.
 - **CLI**: `checkpoint`, `move-backups`, `conflicts`, `resolve`, `reminders`, `e2e`, `peers`,
   `peer-add`, `replicate`.
 
+## Added since
+
+- The Tauri desktop hosts the Svelte notification panel, with native popups and an
+  optional start-at-sign-in setting. Linux and Windows services can run the engine independently.
+- Custom source keys and path pairing, restore previews and snapshot safety checks.
+- More launcher install records, portable RetroArch folders and multi-profile RPCS3 saves.
+- **PCSX2 and DuckStation** saves split per title.
+- GOG Galaxy is read through the registry API (both registry views); Epic manifests from
+  `%ProgramData%`. `bonfire serve` stops cleanly on SIGTERM (`docker stop`).
+
 ## Next
 
-- **Hands-on Windows and macOS use**: CI runs every test on real Windows and macOS runners
-  (including a real Windows-registry round trip) and opens the companion's windows there; a
-  person has not yet used the tray, or real Epic and GOG Galaxy installs, on those systems.
-- **Companion polish**: a tray popover placed at the icon (Wayland gives windows no
-  position), keyboard shortcuts inside the panel, and an installer that sets up autostart
-  (today: `packaging/linux/` has a `.desktop` file and a systemd user service).
-- **Per-title saves for more emulators** (PCSX2 folder memory cards, DuckStation per-game cards).
+- Exercise the tray and popup behavior on native Windows and macOS desktops. Check
+  the Windows service with real games under the account that owns the saves.
+- **Placing the panel on Wayland**: the protocol gives a tray click no position (a layer-shell
+  popup could, where the compositor supports it).

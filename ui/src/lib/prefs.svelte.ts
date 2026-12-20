@@ -2,7 +2,7 @@
 // next load) and saved to the signed-in user's account (they follow you across devices).
 import { api } from './api.ts';
 
-export type Theme = 'ember' | 'midnight' | 'abyss' | 'verdant' | 'amethyst' | 'dusk' | 'daylight';
+export type Theme = 'harbor' | 'ember' | 'midnight' | 'abyss' | 'verdant' | 'amethyst' | 'dusk' | 'daylight';
 export type Backdrop = 'embers' | 'aurora' | 'ashfall' | 'stars' | 'grid' | 'none';
 
 export interface Prefs {
@@ -19,6 +19,7 @@ export interface Prefs {
 }
 
 export const themes: { id: Theme; label: string; swatch: [string, string, string] }[] = [
+	{ id: 'harbor', label: 'Harbor', swatch: ['#121d29', '#20364a', '#38bdf8'] },
 	{ id: 'ember', label: 'Ember', swatch: ['#181412', '#2a2420', '#f97316'] },
 	{ id: 'midnight', label: 'Midnight', swatch: ['#131926', '#222a38', '#60a5fa'] },
 	{ id: 'abyss', label: 'Abyss (OLED)', swatch: ['#000000', '#1c1c1c', '#e5e5e5'] },
@@ -51,9 +52,9 @@ export const backdrops: { id: Backdrop; label: string; hint: string }[] = [
 ];
 
 const defaults: Prefs = {
-	theme: 'ember',
-	accent: '#f97316',
-	backdrop: 'embers',
+	theme: 'harbor',
+	accent: '#289ce5',
+	backdrop: 'none',
 	intensity: 55,
 	glass: true,
 	motion: 'auto',

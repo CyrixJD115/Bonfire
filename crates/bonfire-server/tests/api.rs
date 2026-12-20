@@ -113,7 +113,7 @@ async fn remote_setup_needs_the_code_then_sessions_work() {
 #[tokio::test]
 async fn backup_and_restore_over_http() {
     let t = harness();
-    let src = json!({"name": "My saves", "path": t.saves});
+    let src = json!({"name": "My saves", "path": t.saves, "sync_key": "Portable", "pair_key":"Profile"});
     let (s, game, _) =
         send(&t.app, req("POST", "/api/v1/sources", true, Some(src.clone())).header("x-bonfire", "1"), Some(src)).await;
     assert_eq!(s, StatusCode::OK, "{game}");
@@ -130,6 +130,15 @@ async fn backup_and_restore_over_http() {
     let (s, detail, _) = send(&t.app, req("GET", &format!("/api/v1/backups/{bid}"), true, None), None).await;
     assert_eq!(s, StatusCode::OK);
     assert_eq!(detail["archive"]["file_count"], 1);
+    assert_eq!(game["key"], "custom:portable");
+    let (status, plan, _) = send(
+        &t.app,
+        req("POST", &format!("/api/v1/backups/{bid}/restore-plan"), true, Some(json!({}))).header("x-bonfire", "1"),
+        Some(json!({})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{plan}");
+    assert_eq!(plan, json!([{"original":t.saves,"destination":t.saves,"pair_key":"profile"}]));
     std::fs::write(t.saves.join("a.sav"), b"oops").unwrap();
     let body = json!({"safety_backup": false});
     let (s, r, _) = send(
@@ -284,4 +293,54 @@ async fn users_are_isolated() {
         send(&t.app, req("POST", "/api/v1/auth/join", false, Some(join.clone())).header("x-bonfire", "1"), Some(join))
             .await;
     assert_eq!(s, StatusCode::UNAUTHORIZED, "an invite works once");
+}
+
+#[tokio::test]
+async fn notification_read_position_is_persistent_scoped_and_monotonic() {
+    let t = harness();
+    let e = &t.state.engine;
+    let other = e.db.create_user("test-user", "fake", "user", "Other").unwrap();
+    let a = e.db.log(Some(e.owner), "success", "backup", None, "first", &json!({})).unwrap();
+    let b = e.db.log(None, "warning", "disk", None, "global", &json!({})).unwrap();
+    let c = e.db.log(Some(other), "error", "sync", None, "private", &json!({})).unwrap();
+    for _ in 0..205 {
+        e.db.log(None, "info", "system", None, "unrelated", &json!({})).unwrap();
+    }
+    let path = "/api/v1/notifications";
+    let (s, inbox, _) = send(&t.app, req("GET", path, true, None), None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(inbox["through"], 0);
+    assert_eq!(inbox["events"][0]["id"], b.id);
+    assert!(inbox["events"].as_array().unwrap().iter().all(|ev| ev["id"] != c.id));
+    for id in [b.id, a.id, c.id] {
+        let mark = json!({"through":id});
+        let (s, out, _) =
+            send(&t.app, req("PUT", path, true, Some(mark.clone())).header("x-bonfire", "1"), Some(mark)).await;
+        if id == c.id {
+            assert_eq!(s, StatusCode::NOT_FOUND);
+        } else {
+            assert_eq!(s, StatusCode::OK);
+            assert_eq!(out["through"], b.id);
+        }
+    }
+    let (_, inbox, _) = send(&t.app, req("GET", path, true, None), None).await;
+    assert_eq!(inbox["through"], b.id);
+    let (_, badge, _) = send(&t.app, req("GET", "/api/v1/notifications?count_only=true", true, None), None).await;
+    assert_eq!(badge, json!({"unread":0}));
+    assert!(e.db.meta(&format!("notifications_read:{other}")).unwrap().is_none());
+}
+
+#[tokio::test]
+async fn source_browser_lists_files_only_when_requested() {
+    let t = harness();
+    std::fs::write(t.saves.join(".hidden"), "hidden").unwrap();
+    std::fs::create_dir(t.saves.join("profile")).unwrap();
+    let path = t.saves.to_string_lossy().replace('\\', "/").replace(' ', "%20");
+    for (query, expected) in [("", 0), ("&files=true", 1), ("&files=true&hidden=true", 2)] {
+        let uri = format!("/api/v1/fs/browse?path={path}{query}");
+        let (s, listing, _) = send(&t.app, req("GET", &uri, true, None), None).await;
+        assert_eq!(s, StatusCode::OK, "{listing}");
+        assert_eq!(listing["dirs"][0]["name"], "profile");
+        assert_eq!(listing["files"].as_array().unwrap().len(), expected);
+    }
 }

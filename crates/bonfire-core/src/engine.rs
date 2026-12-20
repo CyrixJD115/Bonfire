@@ -13,7 +13,7 @@ use crate::config::Config;
 use crate::events::{Live, Status};
 use crate::ludusavi::Manifest;
 use crate::manifest::{self, Diff, FileRecord, HashCache};
-use crate::model::{Backup, BackupOutcome, Detected, Game, Launcher, Origin, SaveCandidate, ScanReport};
+use crate::model::{Backup, BackupOutcome, Detected, Game, Launcher, SaveCandidate, ScanReport};
 use crate::paths::Paths;
 use crate::store::{Db, GamePatch, NewBackup};
 use crate::{Error, Result, util};
@@ -55,7 +55,7 @@ pub struct Changes {
 }
 
 /// How to restore.
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
 pub struct RestoreOptions {
     /// Extract into this folder instead of the original locations.
     pub target: Option<String>,
@@ -65,7 +65,7 @@ pub struct RestoreOptions {
     pub files: Option<Vec<String>>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RestoreOutcome {
     pub backup_id: i64,
     pub restored_files: usize,
@@ -237,7 +237,10 @@ impl Bonfire {
             ScanReport { manifest_entries: self.manifest().len(), manifest_error, ..ScanReport::default() };
         let mut seen = Vec::new();
         let mut new_ids = Vec::new();
+        let mut retroarch = std::collections::HashMap::new();
         for f in &found {
+            let mut status = f.status.clone();
+            status.with_saves = 0;
             for d in &f.games {
                 let (id, new) = self.db.upsert_detected(self.owner, d, cfg.backup.track_new_games)?;
                 let mut existing: Vec<SaveCandidate> = d.saves.iter().filter(|s| s.path.exists()).cloned().collect();
@@ -246,21 +249,45 @@ impl Bonfire {
                 {
                     existing.push(reg);
                 }
-                self.db.set_scanned_locations(id, &existing)?;
+                if let Some(title) = d.key.strip_prefix("emu:retroarch:") {
+                    let stats = existing
+                        .iter()
+                        .map(|s| {
+                            retroarch
+                                .entry(s.path.clone())
+                                .or_insert_with(|| crate::scan::emusplit::retroarch_stats(&s.path))
+                                .get(title)
+                                .copied()
+                                .unwrap_or_default()
+                        })
+                        .collect::<Vec<_>>();
+                    self.db.store_scan(id, &existing, &stats)?;
+                } else {
+                    self.db.set_scanned_locations(id, &existing)?;
+                }
                 report.games += 1;
                 report.new_games += usize::from(new);
-                if new && !existing.is_empty() {
+                let has_files = self.db.locations(id)?.iter().any(|s| s.exists && s.enabled && s.files > 0);
+                if new && has_files {
                     new_ids.push(id);
                 }
-                report.with_saves += usize::from(!existing.is_empty());
+                report.with_saves += usize::from(has_files);
+                status.with_saves += usize::from(has_files);
                 seen.push(d.key.clone());
             }
-            report.launchers.push(f.status.clone());
+            report.launchers.push(status);
         }
-        self.db.mark_unseen(self.owner, &seen)?;
+        let mut failed = Vec::new();
+        for status in &report.launchers {
+            if let Some(problem) = &status.error {
+                failed.push(status.launcher.as_str());
+                self.log("warning", "scan", None, &format!("{} scan incomplete. {problem}", status.label), json!({}));
+            }
+        }
+        self.db.mark_unseen_except(self.owner, &seen, &failed)?;
         // Custom sources are not scanned; re-measure them.
-        for g in self.games()?.into_iter().filter(|g| g.custom) {
-            self.db.refresh_locations(g.id)?;
+        for id in self.db.custom_game_ids(self.owner)? {
+            self.db.refresh_locations(id)?;
         }
         report.duration_ms = started.elapsed().as_millis();
         self.db.set_meta("last_scan_at", &util::now_iso())?;
@@ -318,22 +345,49 @@ impl Bonfire {
     pub fn patch_game(&self, id: i64, p: &GamePatch) -> Result<Game> {
         self.game(id)?;
         self.db.patch_game(id, p)?;
+        if p.tracked.is_some() || p.hidden.is_some() || p.include.is_some() || p.exclude.is_some() {
+            self.emit(Live::Library);
+        }
         self.emit(Live::Game { id });
         self.game(id)
     }
 
     pub fn add_custom_source(&self, src: &CustomSource) -> Result<Game> {
+        self.add_paired_source(src, "", "")
+    }
+
+    fn validate_source(&self, path: &Path) -> Result<()> {
+        if !path.is_absolute() || path.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+            return Err(Error::invalid("Use an absolute path without '..'"));
+        }
+        let canonical = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_owned());
+        let root = canonical(path);
+        for store in [self.backups_dir(), self.paths.staging_dir(), self.paths.data_dir.clone()] {
+            let store = canonical(&store);
+            if store.starts_with(&root) || root.starts_with(&store) {
+                return Err(Error::invalid("Choose a save location outside Bonfire’s own data and backup folders"));
+            }
+        }
+        Ok(())
+    }
+
+    pub fn add_paired_source(&self, src: &CustomSource, sync_key: &str, pair_key: &str) -> Result<Game> {
         let name = src.name.trim();
+        let pair_key = crate::pairing::key(pair_key)?;
         if name.is_empty() {
             return Err(Error::invalid("a name is required"));
         }
         let path = util::expand_tilde(Path::new(src.path.trim()));
-        if !path.is_absolute() {
-            return Err(Error::invalid("the path must be absolute"));
-        }
-        let key = format!("custom:{}", util::slug(name));
-        if self.db.game_id_by_key(self.owner, &key)?.is_some() {
-            return Err(Error::Conflict(format!("a source named \"{name}\" already exists")));
+        self.validate_source(&path)?;
+        let slug = sync_key.trim().strip_prefix("custom:").unwrap_or(sync_key.trim());
+        let key = format!("custom:{}", util::slug(if slug.is_empty() { name } else { slug }));
+        if let Some(id) = self.db.game_id_by_key(self.owner, &key)? {
+            let existing = self.game(id)?;
+            if existing.installed || !self.db.locations(id)?.is_empty() {
+                return Err(Error::Conflict(format!(
+                    "A source with key {key} already exists. Add a location on its game page."
+                )));
+            }
         }
         let d = Detected {
             key,
@@ -345,7 +399,25 @@ impl Bonfire {
             ..Detected::default()
         };
         let (id, _) = self.db.upsert_detected(self.owner, &d, true)?;
+        self.db.patch_game(
+            id,
+            &GamePatch {
+                tracked: Some(true),
+                include: Some(src.include.clone()),
+                exclude: Some(src.exclude.clone()),
+                ..Default::default()
+            },
+        )?;
         self.db.add_user_location(id, &path.to_string_lossy())?;
+        if !pair_key.is_empty() {
+            let l = self
+                .db
+                .locations(id)?
+                .into_iter()
+                .find(|l| Path::new(&l.path) == path)
+                .ok_or_else(|| Error::not_found("location"))?;
+            self.db.set_location_pair(id, l.id, &pair_key)?;
+        }
         self.log("info", "source", Some(id), &format!("Added custom source \"{name}\""), json!({"path": path}));
         self.emit(Live::Library);
         self.game(id)
@@ -353,11 +425,10 @@ impl Bonfire {
 
     pub fn add_location(&self, game_id: i64, path: &str) -> Result<()> {
         let p = util::expand_tilde(Path::new(path.trim()));
-        if !p.is_absolute() {
-            return Err(Error::invalid("the path must be absolute"));
-        }
-        self.game(game_id)?;
+        self.validate_source(&p)?;
+        self.game_of(self.owner, game_id)?;
         self.db.add_user_location(game_id, &p.to_string_lossy())?;
+        self.emit(Live::Library);
         self.emit(Live::Game { id: game_id });
         Ok(())
     }
@@ -374,12 +445,15 @@ impl Bonfire {
 
     /// Back up one game. `trigger`: manual, change, exit, schedule, pre-restore, cli.
     pub async fn backup_game(self: &Arc<Self>, game_id: i64, trigger: &str, force: bool) -> Result<BackupOutcome> {
-        let _claim = self.claim(game_id)?;
-        self.status_mut(|s| s.backing_up.push(game_id));
         let me = self.clone();
         let trigger = trigger.to_string();
-        let result = tokio::task::spawn_blocking(move || me.backup_blocking(game_id, &trigger, force)).await?;
-        self.status_mut(|s| s.backing_up.retain(|g| *g != game_id));
+        // A disconnected HTTP client must not release the claim while the worker writes.
+        let result = tokio::task::spawn_blocking(move || {
+            let _claim = me.claim(game_id)?;
+            me.status_mut(|s| s.backing_up.push(game_id));
+            Ok::<_, Error>(me.backup_blocking(game_id, &trigger, force))
+        })
+        .await??;
         let outcome = match result {
             Ok(o) => o,
             Err(e) => {
@@ -419,13 +493,13 @@ impl Bonfire {
             tracing::warn!("registry export of {}: {e}", game.title);
         }
         self.db.refresh_locations(game_id)?;
-        let mut roots: Vec<PathBuf> = self
-            .db
-            .locations(game_id)?
-            .into_iter()
-            .filter(|l| l.enabled && l.exists)
-            .map(|l| PathBuf::from(l.path))
-            .collect();
+        let locations = self.db.locations(game_id)?;
+        let pairs = crate::pairing::pairs(&locations);
+        for l in locations.iter().filter(|l| l.enabled && l.exists && l.origin != "registry") {
+            self.validate_source(Path::new(&l.path))?;
+        }
+        let mut roots: Vec<PathBuf> =
+            locations.iter().filter(|l| l.enabled && l.exists).map(|l| PathBuf::from(&l.path)).collect();
         roots.sort();
         roots.dedup();
         let outcome = |status: &str, backup: Option<Backup>, message: String| BackupOutcome {
@@ -435,14 +509,29 @@ impl Bonfire {
             backup,
             message,
         };
+        let empty = || {
+            let explanation = if game.key.starts_with("emu:pcsx2") {
+                "Save to a memory card or make a save state in PCSX2, then scan again. Check Settings → Folders in PCSX2 if you use another location."
+            } else if roots.is_empty() {
+                "Check that your drive is mounted and the save locations are enabled."
+            } else {
+                "Check the save locations and file filters."
+            };
+            let message = format!("No matching saves for {}. No backup created. {explanation}", game.title);
+            if matches!(trigger, "manual" | "cli" | crate::tasks::MANUAL_CHECKPOINT) {
+                self.log("warning", "backup", Some(game_id), &message, json!({"status":"no_saves","paths":roots}));
+            }
+            outcome("no_saves", None, message)
+        };
         if roots.is_empty() {
-            return Ok(outcome("no_saves", None, format!("No save files found for {}", game.title)));
+            return Ok(empty());
         }
         let fingerprint = util::fingerprint_filtered(&roots, &game.include, &game.exclude);
-        let last = self.db.latest_backup(game_id, &self.device_id)?;
+        let last = self.db.latest_backup(game_id, &self.device_id)?.filter(|b| Path::new(&b.path).is_file());
         if !force
             && cfg.backup.skip_unchanged
             && let Some(last) = &last
+            && trigger != "pre-restore"
             && last.fingerprint == fingerprint
         {
             return Ok(outcome(
@@ -451,14 +540,21 @@ impl Bonfire {
                 format!("{}: no changes since the last backup", game.title),
             ));
         }
-        let files = manifest::collect(&roots, &game.include, &game.exclude, &self.hash_cache)?;
+        let fresh = HashCache::default();
+        let cache = if force || trigger == "pre-restore" { &fresh } else { &self.hash_cache };
+        let files = manifest::collect(&roots, &game.include, &game.exclude, cache)?;
+        if files.is_empty() {
+            return Ok(empty());
+        }
         let data_hash = manifest::data_hash(&files);
-        let sync_hash = manifest::sync_hash(&files, &roots);
+        let sync_hash = manifest::sync_hash_paired(&files, &roots, &pairs);
         // Same bytes with new timestamps (games rewrite saves on load/quit): nothing to keep.
         if !force
             && cfg.backup.skip_unchanged
             && let Some(last) = &last
             && last.data_hash == data_hash
+            && last.sync_hash == sync_hash
+            && (trigger != "pre-restore" || archive::file_hash(Path::new(&last.path))? == last.file_hash)
         {
             self.db.set_backup_fingerprint(last.id, &fingerprint)?;
             return Ok(outcome(
@@ -489,7 +585,7 @@ impl Bonfire {
         }
         let dir = backups_dir.join(util::slug(&game.key.replace(':', "-")));
         std::fs::create_dir_all(&dir)?;
-        let out = dir.join(format!("{}.bfr", util::stamp()));
+        let out = dir.join(format!("{}-{}.bfr", util::stamp(), uuid::Uuid::new_v4().simple()));
         let (info, _roots) = archive::build(BuildSpec {
             roots: &roots,
             output: &out,
@@ -498,6 +594,7 @@ impl Bonfire {
             source: json!({
                 "kind": if game.custom { "custom" } else { "game" },
                 "registry_key": game.key,
+                "pairs": pairs,
                 "name": game.title,
                 "launcher": game.launcher,
                 "platform": game.platform,
@@ -508,6 +605,15 @@ impl Bonfire {
             exclude: &game.exclude,
             staging: &self.paths.staging_dir(),
         })?;
+        if info.file_count != files.len() as i64
+            || info.files.iter().map(|f| f.size).sum::<i64>() != files.iter().map(|f| f.size).sum::<i64>()
+            || fingerprint != util::fingerprint_filtered(&roots, &game.include, &game.exclude)
+        {
+            let _ = std::fs::remove_file(&out);
+            return Err(Error::other(
+                "Save files changed during backup or the locations overlap. Check the paths and retry.",
+            ));
+        }
         let size = std::fs::metadata(&out)?.len() as i64;
         let file_hash = archive::file_hash(&out)?;
         let created_at = util::now_iso();
@@ -537,19 +643,27 @@ impl Bonfire {
         if trigger != "pre-restore" {
             crate::sync::local_backup_made(self, game_id, &sync_hash);
         }
-        let pruned = self.apply_retention(game_id)?;
+        if trigger == crate::tasks::MANUAL_CHECKPOINT {
+            self.db.set_backup_pinned(id, true)?;
+        }
+        // The selected snapshot must survive the safety copy even at keep_last = 1.
+        let pruned = if trigger == "pre-restore" { 0 } else { self.apply_retention(game_id)? };
         let b = self.db.backup(id)?;
-        let saved = if info.original_size > 0 { 100 - size * 100 / info.original_size.max(1) } else { 0 };
+        let savings = if info.original_size > size {
+            format!(" ({}% smaller)", (info.original_size - size) * 100 / info.original_size)
+        } else {
+            String::new()
+        };
         self.log(
             "success",
             "backup",
             Some(game_id),
             &format!(
-                "Backed up {} — {} files, {} ({}% smaller){}",
+                "Backed up {} — {} file{}, {}{savings}{}",
                 game.title,
                 info.file_count,
+                if info.file_count == 1 { "" } else { "s" },
                 util::human_bytes(size as u64),
-                saved.max(0),
                 if pruned > 0 { format!(", pruned {pruned} old") } else { String::new() }
             ),
             json!({
@@ -566,8 +680,7 @@ impl Bonfire {
 
     /// Back up every tracked game (optionally only those with changes).
     pub async fn backup_all(self: &Arc<Self>, trigger: &str) -> Result<Vec<BackupOutcome>> {
-        let games: Vec<Game> =
-            self.games()?.into_iter().filter(|g| g.tracked && !g.hidden && g.save_count > 0).collect();
+        let games = self.db.watched_games(self.owner)?;
         let mut out = Vec::new();
         for g in games {
             match self.backup_game(g.id, trigger, false).await {
@@ -583,9 +696,10 @@ impl Bonfire {
                 "backup",
                 None,
                 &format!(
-                    "Backed up {created} of {} games ({} unchanged)",
-                    out.len(),
-                    out.iter().filter(|o| o.status == "unchanged").count()
+                    "{created} backups created · {} unchanged · {} without saves · {} failed",
+                    out.iter().filter(|o| o.status == "unchanged").count(),
+                    out.iter().filter(|o| o.status == "no_saves").count(),
+                    out.iter().filter(|o| o.status == "error").count()
                 ),
                 json!({}),
             );
@@ -633,6 +747,7 @@ impl Bonfire {
 
     pub fn delete_backup(&self, id: i64) -> Result<()> {
         let b = self.db.backup(id)?;
+        let _claim = self.claim(b.game_id)?;
         self.remove_backup_files(&b);
         self.db.delete_backup_row(id)?;
         self.log(
@@ -649,6 +764,13 @@ impl Bonfire {
     /// Re-encode a backup with another codec/level (the tar payload and its content hash are
     /// kept byte-for-byte). Keeps the smaller file. Returns the bytes saved.
     pub async fn recompress_backup(self: &Arc<Self>, id: i64, algorithm: &str, level: i64) -> Result<i64> {
+        let me = self.clone();
+        let algorithm = algorithm.to_string();
+        tokio::task::spawn_blocking(move || me.recompress_blocking(id, &algorithm, level)).await?
+    }
+
+    fn recompress_blocking(&self, id: i64, algorithm: &str, level: i64) -> Result<i64> {
+        let _claim = self.claim(self.db.backup(id)?.game_id)?;
         let b = self.db.backup(id)?;
         let path = PathBuf::from(&b.path);
         if !path.exists() {
@@ -657,10 +779,8 @@ impl Bonfire {
         if b.encrypted {
             return Err(Error::invalid("an end-to-end encrypted backup cannot be recompressed"));
         }
-        let algorithm = algorithm.to_string();
         let tmp = path.with_extension("recompress.bfr");
-        let (p2, t2) = (path.clone(), tmp.clone());
-        let info = tokio::task::spawn_blocking(move || archive::recompress(&p2, &t2, &algorithm, level)).await??;
+        let info = archive::recompress(&path, &tmp, algorithm, level)?;
         let new_size = std::fs::metadata(&tmp)?.len() as i64;
         if info.content_hash != b.content_hash && !b.content_hash.is_empty() {
             let _ = std::fs::remove_file(&tmp);
@@ -781,58 +901,117 @@ impl Bonfire {
 
     pub async fn restore(self: &Arc<Self>, backup_id: i64, opts: RestoreOptions) -> Result<RestoreOutcome> {
         let b = self.db.backup(backup_id)?;
-        let cfg = self.config();
-        let safety = opts.safety_backup.unwrap_or(cfg.backup.safety_backup_before_restore) && opts.target.is_none();
-        let mut safety_id = None;
-        if safety {
-            let o = self.backup_game(b.game_id, "pre-restore", false).await?;
-            if o.status == "error" {
-                return Err(Error::other(format!("safety backup failed, nothing was restored: {}", o.message)));
-            }
-            safety_id = o.backup.map(|x| x.id);
-        }
-        let _claim = self.claim(b.game_id)?;
-        self.status_mut(|s| s.restoring.push(b.game_id));
+        let game_id = b.game_id;
         let me = self.clone();
-        let result = tokio::task::spawn_blocking(move || me.restore_blocking(&b, &opts)).await?;
-        let game_id = self.db.backup(backup_id).map(|b| b.game_id).unwrap_or_default();
-        self.status_mut(|s| s.restoring.retain(|g| *g != game_id));
-        let mut outcome = result?;
-        outcome.safety_backup_id = safety_id;
-        self.emit(Live::Game { id: game_id });
-        Ok(outcome)
+        // Hold one claim through verification, the safety snapshot and the last write.
+        tokio::task::spawn_blocking(move || {
+            let _claim = me.claim(game_id)?;
+            me.status_mut(|s| s.restoring.push(game_id));
+            let result = me.restore_blocking(&b, &opts);
+            if let Err(e) = &result {
+                me.log(
+                    "error",
+                    "restore",
+                    Some(game_id),
+                    &format!("Restore of {} failed: {e}", b.game_title),
+                    json!({}),
+                );
+            }
+            me.emit(Live::Game { id: game_id });
+            result
+        })
+        .await?
+    }
+
+    pub fn restore_plan(&self, b: &Backup, info: &ArchiveInfo, opts: &RestoreOptions) -> Result<Vec<(Root, PathBuf)>> {
+        crate::pairing::plan(
+            info,
+            &self.db.locations(b.game_id)?,
+            opts.target.as_deref(),
+            b.device_id != self.device_id || b.source != "local",
+            opts.files.as_deref(),
+        )
     }
 
     fn restore_blocking(&self, b: &Backup, opts: &RestoreOptions) -> Result<RestoreOutcome> {
+        if !b.file_hash.is_empty() && archive::file_hash(Path::new(&b.path))? != b.file_hash {
+            self.db.set_backup_status(b.id, "corrupt", false)?;
+            return Err(Error::Archive("The snapshot failed verification. No saves were changed.".into()));
+        }
         let plain = self.open_archive(b)?;
         let path = plain.path();
         let info = archive::read(path)?;
-        let roots = archive::roots(&info);
-        let foreign = b.device_id != self.device_id;
-        let dests = self.restore_destinations(b.game_id, &roots, opts.target.as_deref(), foreign)?;
+        let plan = self.restore_plan(b, &info, opts)?;
         let tmp = tempfile::Builder::new().prefix("restore-").tempdir_in(self.paths.staging_dir())?;
-        let files = archive::extract(path, tmp.path(), opts.files.clone())?;
-        let mut restored = 0;
-        for (root, dest) in roots.iter().zip(&dests) {
-            let src = if root.name == "." { tmp.path().to_path_buf() } else { tmp.path().join(&root.name) };
-            if root.kind == "file" {
-                // A single-file root was staged as `<name>/<file name>`.
-                if let Some(f) = std::fs::read_dir(&src).ok().and_then(|mut rd| rd.find_map(|e| e.ok())) {
-                    copy_file(&f.path(), dest)?;
-                    restored += 1;
-                }
+        archive::extract(path, tmp.path(), opts.files.clone())?;
+        // Resolve and validate the complete write set before touching any live saves.
+        let mut writes = Vec::new();
+        let mut seen = HashSet::new();
+        for (root, dest) in &plan {
+            let src = tmp.path().join(&root.name);
+            if !src.exists() {
                 continue;
             }
-            for e in walkdir::WalkDir::new(&src).into_iter().filter_map(std::result::Result::ok) {
-                if e.file_type().is_file() {
-                    let rel = e.path().strip_prefix(&src).unwrap_or(e.path());
-                    copy_file(e.path(), &dest.join(rel))?;
-                    restored += 1;
+            for e in walkdir::WalkDir::new(&src) {
+                let e = e.map_err(|e| Error::Archive(e.to_string()))?;
+                if !e.file_type().is_file() {
+                    continue;
+                }
+                let member = e.path().strip_prefix(tmp.path()).unwrap().to_string_lossy().replace('\\', "/");
+                if opts.files.as_ref().is_some_and(|v| !v.contains(&member)) {
+                    continue;
+                }
+                let mut dst = dest.clone();
+                if root.kind == "dir" {
+                    for part in e.path().strip_prefix(&src).unwrap() {
+                        dst.push(part);
+                        if dst.is_symlink() {
+                            return Err(Error::invalid(format!("A symbolic link blocks restore at {}", dst.display())));
+                        }
+                    }
+                }
+                if opts.target.is_some() && (dst.exists() || dst.is_symlink()) {
+                    return Err(Error::invalid(format!("{} already exists. Export to a new folder.", dst.display())));
+                }
+                if dst.is_dir() || dst.ancestors().skip(1).any(|p| p.is_file()) || !seen.insert(dst.clone()) {
+                    return Err(Error::invalid(format!("Conflicting restore destination {}", dst.display())));
+                }
+                writes.push((e.into_path(), dst));
+            }
+        }
+        let expected = opts.files.as_ref().map_or(info.files.len(), Vec::len);
+        if writes.is_empty() || (expected > 0 && writes.len() != expected) {
+            return Err(Error::Archive("The selected files could not all be extracted".into()));
+        }
+        let mut safety_backup_id = None;
+        if opts.target.is_none() && opts.safety_backup.unwrap_or(self.config().backup.safety_backup_before_restore) {
+            let o = self
+                .backup_blocking(b.game_id, "pre-restore", false)
+                .map_err(|e| Error::other(format!("Safety backup failed, nothing was restored: {e}")))?;
+            let covered: HashSet<String> = match o.backup {
+                Some(safety) => {
+                    safety_backup_id = Some(safety.id);
+                    self.manifest_of(&safety)?.into_iter().map(|file| file.path).collect()
+                }
+                None => HashSet::new(),
+            };
+            for (_, dest) in &writes {
+                if dest.exists() && !covered.contains(&dest.to_string_lossy().replace('\\', "/")) {
+                    return Err(Error::invalid(format!(
+                        "The safety backup did not cover {}. Check your filters or export to a new folder.",
+                        dest.display()
+                    )));
                 }
             }
         }
-        drop(files);
-        let registry_keys = crate::registry::import_restored(self, b.game_id, &dests);
+        for (src, dst) in &writes {
+            copy_file(src, dst)?;
+            self.hash_cache.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(dst);
+        }
+        let restored = writes.len();
+        let dests: Vec<_> = plan.into_iter().map(|(_, d)| d).collect();
+        let registry_keys =
+            if opts.target.is_none() { crate::registry::import_restored(self, b.game_id, &dests) } else { 0 };
         self.db.refresh_locations(b.game_id)?;
         let where_ = dests.iter().map(|d| d.to_string_lossy().into_owned()).collect::<Vec<_>>();
         self.log(
@@ -840,8 +1019,11 @@ impl Bonfire {
             "restore",
             Some(b.game_id),
             &format!(
-                "Restored {} files of {} from backup #{} ({})",
-                restored, b.game_title, b.generation, b.created_at
+                "Restored {} file{} for {} from backup #{}",
+                restored,
+                if restored == 1 { "" } else { "s" },
+                b.game_title,
+                b.generation
             ),
             json!({"backup_id": b.id, "destinations": where_, "registry_keys": registry_keys}),
         );
@@ -849,72 +1031,9 @@ impl Bonfire {
             backup_id: b.id,
             restored_files: restored,
             destinations: where_,
-            safety_backup_id: None,
-            message: format!("Restored {restored} files"),
+            safety_backup_id,
+            message: format!("Restored {restored} file{}", if restored == 1 { "" } else { "s" }),
         })
-    }
-
-    /// Where each archive root goes on this device. A backup made on another device maps
-    /// onto this device's save locations for the game (each root to the location whose path
-    /// ends the most like it), so it never writes into that device's folder layout.
-    fn restore_destinations(
-        &self,
-        game_id: i64,
-        roots: &[Root],
-        target: Option<&str>,
-        foreign: bool,
-    ) -> Result<Vec<PathBuf>> {
-        if let Some(t) = target {
-            let t = util::expand_tilde(Path::new(t.trim()));
-            if !t.is_absolute() {
-                return Err(Error::invalid("the target folder must be an absolute path"));
-            }
-            return Ok(roots
-                .iter()
-                .map(|r| match (r.name.as_str(), r.kind.as_str()) {
-                    (".", _) => t.clone(),
-                    (_, "file") => t.join(Path::new(&r.path).file_name().unwrap_or_default()),
-                    (_, _) => t.join(Path::new(&r.path).file_name().unwrap_or_default()),
-                })
-                .collect());
-        }
-        let here: Vec<PathBuf> = self
-            .db
-            .locations(game_id)?
-            .into_iter()
-            .filter(|l| l.enabled && (l.exists || l.origin == Origin::User.as_str()))
-            .map(|l| PathBuf::from(l.path))
-            .collect();
-        if foreign && !here.is_empty() && roots.len() == here.len() {
-            return Ok(match_by_suffix(roots, &here));
-        }
-        let mut out = Vec::new();
-        for (i, r) in roots.iter().enumerate() {
-            let original = PathBuf::from(&r.path);
-            // Same machine (or same layout): the original path's parent exists.
-            if !r.path.is_empty() && original.parent().is_some_and(Path::exists) {
-                out.push(original);
-                continue;
-            }
-            // Another device: map onto this device's locations for the game, in order.
-            let mapped = if roots.len() == here.len() {
-                here.get(i).cloned()
-            } else if here.len() == 1 && roots.len() == 1 {
-                here.first().cloned()
-            } else {
-                None
-            };
-            match mapped {
-                Some(p) => out.push(p),
-                None => {
-                    return Err(Error::invalid(format!(
-                        "this backup came from {} which doesn't exist here; choose a folder to restore into",
-                        r.path
-                    )));
-                }
-            }
-        }
-        Ok(out)
     }
 
     // ---- manifests, live diff, play sessions -----------------------------------
@@ -986,14 +1105,28 @@ impl Bonfire {
             self.running.lock().unwrap_or_else(std::sync::PoisonError::into_inner).keys().copied().collect();
         self.status_mut(|s| s.running_games = list);
         if let Ok(g) = self.game(game_id) {
-            let hold = self.config().backup.hold_while_playing;
-            self.log(
-                "info",
-                "play",
-                Some(game_id),
-                &format!("{} started{}", g.title, if hold { " — automatic backups wait until you quit" } else { "" }),
-                json!({}),
-            );
+            let cfg = self.config().backup;
+            let status = self.status();
+            let protection = match g.sync_state.as_str() {
+                "conflict" => "Conflicting saves on another device",
+                "remote_newer" => "Newer save on another device",
+                _ if status.pending_games.contains(&game_id) || g.status == "changed" => "Changes waiting for backup",
+                _ if g.save_files == 0 => "No save files detected yet",
+                _ if g.last_backup_id.is_none() => "No backup yet",
+                _ => "Latest detected save backed up",
+            };
+            let action = if status.paused {
+                "Automatic backups paused"
+            } else if cfg.auto_on_exit {
+                "Checking for changes on exit"
+            } else if cfg.hold_while_playing {
+                "Automatic backups wait while playing"
+            } else {
+                "Backup on exit is off"
+            };
+            let message = format!("{protection} · {action}");
+            self.log("info", "play", Some(game_id), &format!("{} started — {message}",g.title),
+                json!({"title":g.title,"protection":protection,"action":action,"last_backup_at":g.last_backup_at,"sync_state":g.sync_state,"has_icon":g.artwork.iter().any(|a|a=="icon")}));
         }
     }
 
@@ -1175,34 +1308,6 @@ impl Bonfire {
     }
 }
 
-/// Pair archive roots with this device's locations: greedily by the longest common trailing
-/// path (`.../Steam/userdata/1/374320/remote` matches `.../374320/remote`), ties by order.
-fn match_by_suffix(roots: &[Root], here: &[PathBuf]) -> Vec<PathBuf> {
-    let comps = |s: &str| -> Vec<String> {
-        s.replace('\\', "/").split('/').filter(|c| !c.is_empty()).map(str::to_lowercase).collect()
-    };
-    let common = |a: &[String], b: &[String]| a.iter().rev().zip(b.iter().rev()).take_while(|(x, y)| x == y).count();
-    let here_c: Vec<Vec<String>> = here.iter().map(|h| comps(&h.to_string_lossy())).collect();
-    let mut pairs: Vec<(usize, usize, usize)> = Vec::new();
-    for (i, r) in roots.iter().enumerate() {
-        let rc = comps(&r.path);
-        for (j, hc) in here_c.iter().enumerate() {
-            pairs.push((common(&rc, hc), i, j));
-        }
-    }
-    // Best matches first; equal scores keep the original order.
-    pairs.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
-    let mut out: Vec<Option<PathBuf>> = vec![None; roots.len()];
-    let mut used = vec![false; here.len()];
-    for (_, i, j) in pairs {
-        if out[i].is_none() && !used[j] {
-            out[i] = Some(here[j].clone());
-            used[j] = true;
-        }
-    }
-    out.into_iter().enumerate().map(|(i, p)| p.unwrap_or_else(|| here[i].clone())).collect()
-}
-
 /// A readable archive: the backup file itself, or a decrypted temporary copy.
 pub enum PlainArchive {
     Original(PathBuf),
@@ -1226,6 +1331,10 @@ struct Claim<'a> {
 
 impl Drop for Claim<'_> {
     fn drop(&mut self) {
+        self.engine.status_mut(|s| {
+            s.backing_up.retain(|g| *g != self.game_id);
+            s.restoring.retain(|g| *g != self.game_id);
+        });
         self.engine.busy.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(&self.game_id);
     }
 }
@@ -1234,36 +1343,12 @@ fn copy_file(src: &Path, dst: &Path) -> Result<()> {
     if let Some(p) = dst.parent() {
         std::fs::create_dir_all(p)?;
     }
-    // Write to a temp file first so a crash never leaves a half-written save.
-    let tmp = dst.with_extension(format!(
-        "{}bonfire-tmp",
-        dst.extension().map(|e| format!("{}.", e.to_string_lossy())).unwrap_or_default()
-    ));
-    std::fs::copy(src, &tmp)?;
+    let dir = dst.parent().ok_or_else(|| Error::invalid("Missing destination folder"))?;
+    let tmp = tempfile::Builder::new().suffix(".bonfire-tmp").tempfile_in(dir)?;
+    std::fs::copy(src, tmp.path())?;
     if let Ok(t) = src.metadata().and_then(|m| m.modified()) {
-        util::set_mtime(&tmp, t);
+        util::set_mtime(tmp.path(), t);
     }
-    std::fs::rename(&tmp, dst)?;
+    tmp.persist(dst).map_err(|e| e.error)?;
     Ok(())
-}
-
-#[cfg(test)]
-mod restore_tests {
-    use super::*;
-
-    #[test]
-    fn roots_match_by_trailing_path() {
-        let roots = vec![
-            Root { name: "0".into(), path: "/home/deck/.local/share/Steam/userdata/1/374320/remote".into(), kind: "dir".into() },
-            Root { name: "1".into(), path: "/home/deck/.local/share/Steam/steamapps/compatdata/374320/pfx/drive_c/users/steamuser/AppData/Roaming/DarkSoulsIII".into(), kind: "dir".into() },
-        ];
-        let here = vec![
-            PathBuf::from(
-                "/home/you/.steam/steam/steamapps/compatdata/374320/pfx/drive_c/users/steamuser/AppData/Roaming/DarkSoulsIII",
-            ),
-            PathBuf::from("/home/you/.steam/steam/userdata/99/374320/remote"),
-        ];
-        let got = match_by_suffix(&roots, &here);
-        assert_eq!(got, vec![here[1].clone(), here[0].clone()]);
-    }
 }

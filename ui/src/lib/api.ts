@@ -33,6 +33,7 @@ export interface Game {
 	backups_bytes: number;
 	status: Status;
 	has_art: boolean;
+	artwork?: string[];
 	user_id: number;
 	played_seconds: number;
 	last_played_at: string | null;
@@ -44,6 +45,7 @@ export interface Game {
 }
 
 export interface SaveLocation {
+	pair_key: string;
 	id: number;
 	game_id: number;
 	path: string;

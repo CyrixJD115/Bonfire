@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { api, type Game } from '#lib/api.ts';
-	import { attempt, live } from '#lib/live.svelte.ts';
+	import { backUp, attempt, live } from '#lib/live.svelte.ts';
 	import { ago, bytes, launcherLabel, statusInfo } from '#lib/format.ts';
+	import LibraryHero from '#lib/components/LibraryHero.svelte';
 	import GameArt from '#lib/components/GameArt.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { CirclePlay, Hourglass, LayoutGrid, List, LoaderCircle, ShieldCheck, Star } from '@lucide/svelte';
@@ -50,7 +51,7 @@
 		});
 	});
 	$effect(() => {
-		q = page.url.searchParams.get('q') ?? q;
+		q = page.url.searchParams.get('q') ?? '';
 	});
 	$effect(() => localStorage.setItem('bf-view', view));
 
@@ -72,10 +73,13 @@
 			})
 	);
 	const count = (s: string) => games.filter((g) => !g.hidden && (g.installed || g.custom || g.backup_count > 0) && (s === 'all' || g.status === s)).length;
-	const backup = (g: Game) => attempt(() => api.post(`/games/${g.id}/backup`), `Backed up ${g.title}`);
+	const backup = (g: Game) => backUp(g.id);
 </script>
 
 <div class="mx-auto max-w-[1600px] space-y-5 p-6">
+	{#if view === 'grid' && shown.length > 0}
+		<LibraryHero games={shown} />
+	{/if}
 	<div class="flex flex-wrap items-center gap-2">
 		{#each ['all', 'unprotected', 'changed', 'protected', 'no_saves'] as s (s)}
 			<button
@@ -167,7 +171,7 @@
 						<tr class="border-b border-ash-800/60 last:border-0 hover:bg-ash-850">
 							<td class="px-4 py-2">
 								<a href="/library/{g.id}" class="flex items-center gap-3">
-									<GameArt id={g.id} title={g.title} has={g.has_art} class="h-10 w-7 shrink-0 rounded" />
+									<GameArt id={g.id} title={g.title} kind="icon" has={g.artwork?.includes('icon')} class="size-8 shrink-0 rounded" />
 									<span class="font-medium">{g.title}</span>
 								</a>
 							</td>

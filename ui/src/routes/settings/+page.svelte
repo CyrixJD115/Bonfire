@@ -251,7 +251,7 @@
 				<BellRing size={17} class="text-ember-400" />
 				<div>
 					<h2 class="font-semibold">Reminders</h2>
-					<p class="text-xs text-ash-400">Nudges on the overview, in the desktop companion and its notifications.</p>
+					<p class="text-xs text-ash-400">Nudges on the overview, in the tray and in Notifications.</p>
 				</div>
 			</div>
 			<div class="space-y-3 px-5 py-4">
@@ -278,15 +278,15 @@
 			<div class="flex items-center gap-2 border-b border-ash-800 px-5 py-3.5">
 				<PanelTop size={17} class="text-ember-400" />
 				<div>
-					<h2 class="font-semibold">Desktop companion</h2>
+					<h2 class="font-semibold">Desktop notifications</h2>
 					<p class="text-xs text-ash-400">
-						<code>bonfire-desk</code> lives in the system tray: quick status, conflicts, reminders and notifications on this computer.
+						Choose when Bonfire shows a desktop popup. Open <a class="text-ember-300 hover:underline" href="/notifications">Notifications</a> to see recent events even when popups are off.
 					</p>
 				</div>
 			</div>
 			<div class="space-y-3 px-5 py-4">
 				<div class="max-w-xs">
-					<label class="label" for="dash">“Open dashboard” opens</label>
+					<label class="label" for="dash">“Open Bonfire” opens</label>
 					<select id="dash" class="input" bind:value={cfg.desktop.dashboard}>
 						<option value="app">The Bonfire window (when installed)</option>
 						<option value="browser">My browser</option>
@@ -299,6 +299,7 @@
 					<Toggle bind:checked={cfg.desktop.notify_errors} label="Failures" />
 					<Toggle bind:checked={cfg.desktop.notify_game_start} label="When a game starts" />
 					<Toggle bind:checked={cfg.desktop.notify_backups} label="Every backup" />
+					<Toggle bind:checked={cfg.desktop.notify_restores} label="Completed restores" />
 				</div>
 			</div>
 		</section>
@@ -380,7 +381,7 @@
 			{@render section('Scanning', 'Save locations come from the launchers and the Ludusavi community database.')}
 			<div class="grid gap-4 px-5 py-4 md:grid-cols-2">
 				<Toggle bind:checked={cfg.scan.on_startup} label="Scan when Bonfire starts" />
-				<Toggle bind:checked={cfg.scan.split_emulator_saves} label="One game per title for emulators" hint="RetroArch, Dolphin, PPSSPP and RPCS3 saves become separate games (own history, restore and sync)." />
+				<Toggle bind:checked={cfg.scan.split_emulator_saves} label="One game per title for emulators" hint="RetroArch, Dolphin, PPSSPP, RPCS3, PCSX2 and DuckStation saves become separate games (own history, restore and sync)." />
 				<Toggle bind:checked={cfg.scan.registry} label="Back up Windows registry saves" hint="Games that keep saves in the registry — inside Wine/Proton prefixes, and on Windows." />
 				<div>
 					<label class="label" for="ttl">Refresh the save database every (days)</label>
